@@ -12,12 +12,11 @@ import com.andre_enricco.service.ClienteService;
 import com.andre_enricco.service.PetService;
 import com.andre_enricco.service.ServicoService;
 import com.andre_enricco.service.ServicoPrestadoService;
-import com.andre_enricco.visao.cmd.*;
 
 public class Application {
 
     //centralizamos a montagem do sistema em uma unica classe, para facilitar a manutencao e a extensao do sistema
-    public void iniciar(boolean usarTerminal) {
+    public void iniciar() {
 
         /*
         * ========================================
@@ -66,26 +65,20 @@ public class Application {
         * Exemplo: UiCmdCliente uiCmdCliente = new UiCmdCliente( clienteController );
         * ========================================
         */
-        if (!usarTerminal) {
-            SwingUtilities.invokeLater(() -> new Ui_Gui(clienteController, petController,
-                    servicoController, servicoPrestadoController));
-            return;
-        }
+        SwingUtilities.invokeLater(() -> new Ui_Gui(clienteController, petController,
+                servicoController, servicoPrestadoController));
 
-        UiCmdCliente uiCmdCliente = new UiCmdCliente(clienteController, servicoPrestadoController);
-        UiCmdPet uiCmdPet = new UiCmdPet(clienteController, petController);
-        UiCmdServico uiCmdServico = new UiCmdServico(servicoController);
-        UiCmdServicoPrestado uiCmdServicoPrestado = new UiCmdServicoPrestado(clienteController, servicoPrestadoController);
-
-        UI_Cmd UICmd =
-            new UI_Cmd(
-                uiCmdCliente,
-                uiCmdPet,
-                uiCmdServico,
-                uiCmdServicoPrestado
-            );
-
-        UICmd.iniciar();
+        /*
+         *
+         * UiCmdCliente uiCmdCliente = new UiCmdCliente(clienteController, servicoPrestadoController);
+         * UiCmdPet uiCmdPet = new UiCmdPet(clienteController, petController);
+         * UiCmdServico uiCmdServico = new UiCmdServico(servicoController);
+         * UiCmdServicoPrestado uiCmdServicoPrestado =
+         *         new UiCmdServicoPrestado(clienteController, servicoPrestadoController);
+         *
+         * UI_Cmd uiCmd = new UI_Cmd(uiCmdCliente, uiCmdPet, uiCmdServico, uiCmdServicoPrestado);
+         * uiCmd.iniciar();
+         */
 
     }
 

@@ -22,9 +22,7 @@ PETSHOP BICHIN - GUIA DA VERSAO 3 E DA APRESENTACAO
    O arquivo e lido em UTF-8. A barra invertida em uma senha deve ser escrita duas vezes em .properties.
 8) Na configuracao de execucao, selecione com.andre_enricco.Main e coloque como Working directory
    a pasta projeto-bichin, onde estao pom.xml e banco.properties.
-9) Recompile e execute. Sem argumentos, abre a GUI que ja existia no projeto do colega.
-   Para usar o terminal, informe --cmd em Program arguments na configuracao de execucao do IntelliJ.
-   Com --cmd, aparecem Conectado ao MySQL! e o menu SISTEMA BICHIN.
+9) Recompile e execute. O programa mostra Conectado ao MySQL! e abre a interface grafica.
 
 Alternativa ao arquivo: configurar variaveis de ambiente na Run Configuration do IntelliJ:
 BICHIN_DB_URL, BICHIN_DB_USUARIO e BICHIN_DB_SENHA.
@@ -58,21 +56,23 @@ Um pet tem uma das quatro especies: CAO, GATO, PASSARO ou PEIXE.
 Um servico pode ser interno (CRMV) ou externo (custo do terceirizado).
 Uma prestacao associa pet, servico, data e valor efetivamente cobrado.
 A GUI do colega foi preservada e e a interface padrao.
-O terminal continua disponivel pelo argumento --cmd, sem criar uma interface grafica nova.
+A interface de terminal da primeira versao esta desativada: o codigo continua em visao/cmd,
+mas nao e chamado por nenhuma parte do sistema.
 
 3. PACOTES E PRINCIPAIS CLASSES
 
 Main: ponto de entrada; cria Application e chama iniciar().
 application/Application: monta os objetos e conecta as camadas; testa a conexao antes do menu.
-visao/cmd: menus UiCmdCliente, UiCmdPet, UiCmdServico e UiCmdServicoPrestado.
-UI_Cmd: menu principal, que encaminha para os quatro menus.
+visao/gui: telas Swing; Ui_Gui e a janela principal. E a interface usada pelo sistema.
+visao/cmd (desativado): menus UiCmdCliente, UiCmdPet, UiCmdServico e UiCmdServicoPrestado.
+UI_Cmd (desativado): antigo menu principal do terminal, que encaminhava para os quatro menus.
 controller: recebe os pedidos da visao e chama os services. ServicoController tambem escolhe a subclasse.
 service: mantem as regras anteriores, como impedir prestacao no passado/negativa e bloquear exclusoes vinculadas.
 repository: executa INSERT, SELECT, UPDATE e DELETE com JDBC; reconstroi os objetos vindos do MySQL.
 repository/mysql/Conexao: le a configuracao e abre uma conexao JDBC.
 repository/PersistenciaException: representa uma falha de banco e traduz erros comuns para mensagens claras.
 model: Cliente, Pet, Especie, Servico, ServicoInterno, ServicoExterno e ServicoPrestado.
-util: InputUtils le entradas; FormatoUtils converte/valida datas, telefone e especie; OutputUtils formata datas.
+util: InputUtils le entradas do terminal (desativado); FormatoUtils converte/valida datas, telefone e especie; OutputUtils formata datas.
 config/CaminhosArquivo: classe antiga preservada, agora sem uso no fluxo MySQL.
 
 4. COMO JAVA E MYSQL SE COMUNICAM
@@ -166,8 +166,8 @@ ServicoPrestado associa um Servico e um Pet; ele nao precisa conhecer a formula 
 9. CAMINHO COMPLETO DE UM CADASTRO
 
 Exemplo: cadastrar um servico externo de base 80 e terceirizado 50.
-1) UI_Cmd abre UiCmdServico pelo menu 3.
-2) UiCmdServico.adicionar le descricao, base, tipo 2 e valor do terceirizado.
+1) No menu de servicos da Ui_Gui, abre-se a tela AdicionarServicoExterno.
+2) A tela le descricao, valor base e valor do terceirizado.
 3) Chama ServicoController.adicionarExterno com valorTerceirizado 50.
 4) O Controller cria new ServicoExterno(0, descricao, 80, 50). O 0 indica que ainda nao ha ID.
 5) ServicoService.adicionar valida os numeros e encaminha o objeto ao Repository.
@@ -179,7 +179,7 @@ Exemplo: cadastrar um servico externo de base 80 e terceirizado 50.
 
 10. O QUE ESTUDAR PRIMEIRO
 
-Primeiro: Main, Application e UI_Cmd, para entender como o sistema comeca.
+Primeiro: Main, Application e Ui_Gui, para entender como o sistema comeca.
 Segundo: model/Servico, ServicoInterno e ServicoExterno, para explicar heranca e os calculos.
 Terceiro: ServicoPrestadoService.adicionar, para explicar as duas regras da Versao 2.
 Quarto: Conexao e banco.properties.exemplo, para explicar a ligacao com o MySQL.
