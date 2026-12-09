@@ -1,5 +1,7 @@
 package com.andre_enricco.visao.gui.cliente;
 
+import com.andre_enricco.repository.PersistenciaException;
+
 import javax.swing.*;
 
 import com.andre_enricco.controller.ClienteController;
@@ -36,31 +38,41 @@ public class ExcluirCliente extends JPanel {
     }
 
     private void buscarCliente() {
-
         try {
-            int id = Integer.parseInt(formularioBusca.getValor(0).trim());
-            Cliente cliente = controller.buscar(id);
+            try {
+                int id = Integer.parseInt(formularioBusca.getValor(0).trim());
+                Cliente cliente = controller.buscar(id);
 
-            if (cliente == null) {
-                JOptionPane.showMessageDialog(this, "Cliente não encontrado.");
-                return;
+                if (cliente == null) {
+                    JOptionPane.showMessageDialog(this, "Cliente não encontrado.");
+                    return;
+                }
+
+                idClienteSelecionado = cliente.getId();
+                formularioEdicao.setValor(0, cliente.getNome());
+                formularioEdicao.setValor(1, cliente.getTelefone());
+
+
+            } catch (NumberFormatException erro) {
+                JOptionPane.showMessageDialog(this, "Digite um ID válido.");
             }
-
-            idClienteSelecionado = cliente.getId();
-            formularioEdicao.setValor(0, cliente.getNome());
-            formularioEdicao.setValor(1, cliente.getTelefone());
-
-
-        } catch (NumberFormatException erro) {
-            JOptionPane.showMessageDialog(this, "Digite um ID válido.");
+        } catch (PersistenciaException | IllegalArgumentException erro) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Operacao nao realizada: " + erro.getMessage());
         }
     }
 
     private void excluirCliente() {
-        controller.remover(idClienteSelecionado);
-        JOptionPane.showMessageDialog(this, "Cliente excluído com sucesso.");
-        formularioEdicao.limparCampos();
-        formularioBusca.limparCampos();
+        try {
+            if (!controller.remover(idClienteSelecionado)) {
+                JOptionPane.showMessageDialog(this, "Cliente nao encontrado ou ainda associado a pets.");
+                return;
+            }
+            JOptionPane.showMessageDialog(this, "Cliente excluído com sucesso.");
+            formularioEdicao.limparCampos();
+            formularioBusca.limparCampos();
+        } catch (PersistenciaException | IllegalArgumentException erro) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Operacao nao realizada: " + erro.getMessage());
+        }
     }
 }
 

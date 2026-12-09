@@ -1,5 +1,7 @@
 package com.andre_enricco.visao.gui.cliente;
 
+import com.andre_enricco.repository.PersistenciaException;
+
 import com.andre_enricco.controller.ClienteController;
 import com.andre_enricco.model.Cliente;
 import com.andre_enricco.visao.gui.modelos.ModeloTabelaGenerica;
@@ -23,14 +25,18 @@ public class ListaClientes extends ModeloTabelaGenerica implements TelaAtualizav
 
     @Override
     public void atualizar() {
-        limparLinhas();
+        try {
+            limparLinhas();
 
-        for (Cliente cliente : controller.listar()) {
-            adicionarLinha(new Object[] {
-                cliente.getId(),
-                cliente.getNome(),
-                cliente.getTelefone()
-            });
+            for (Cliente cliente : controller.listar()) {
+                adicionarLinha(new Object[] {
+                    cliente.getId(),
+                    cliente.getNome(),
+                    cliente.getTelefone()
+                });
+            }
+        } catch (PersistenciaException | IllegalArgumentException erro) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Operacao nao realizada: " + erro.getMessage());
         }
     }
 }

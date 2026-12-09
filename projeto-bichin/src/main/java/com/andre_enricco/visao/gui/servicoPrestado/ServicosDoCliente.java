@@ -3,6 +3,8 @@ package com.andre_enricco.visao.gui.servicoPrestado;
 import java.awt.BorderLayout;
 import java.util.ArrayList;
 
+import com.andre_enricco.repository.PersistenciaException;
+
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
@@ -41,29 +43,33 @@ public class ServicosDoCliente extends JPanel {
     }
 
     private void buscar() {
-        tabela.limparLinhas();
-
         try {
-            int id = Integer.parseInt(formulario.getValor(0).trim());
-            Cliente cliente = clienteController.buscar(id);
+            tabela.limparLinhas();
 
-            if (cliente == null) {
-                JOptionPane.showMessageDialog(this, "Cliente não encontrado.");
-                return;
-            }
+            try {
+                int id = Integer.parseInt(formulario.getValor(0).trim());
+                Cliente cliente = clienteController.buscar(id);
 
-            ArrayList<ServicoPrestado> servicos =
-                    servicoPrestadoController.buscarPorCliente(cliente);
-            if (servicos.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Este cliente não possui serviços prestados.");
-                return;
-            }
+                if (cliente == null) {
+                    JOptionPane.showMessageDialog(this, "Cliente não encontrado.");
+                    return;
+                }
 
-            for (ServicoPrestado servico : servicos) {
-                adicionarLinha(servico);
+                ArrayList<ServicoPrestado> servicos =
+                        servicoPrestadoController.buscarPorCliente(cliente);
+                if (servicos.isEmpty()) {
+                    JOptionPane.showMessageDialog(this, "Este cliente não possui serviços prestados.");
+                    return;
+                }
+
+                for (ServicoPrestado servico : servicos) {
+                    adicionarLinha(servico);
+                }
+            } catch (NumberFormatException erro) {
+                JOptionPane.showMessageDialog(this, "Digite um ID válido.");
             }
-        } catch (NumberFormatException erro) {
-            JOptionPane.showMessageDialog(this, "Digite um ID válido.");
+        } catch (PersistenciaException | IllegalArgumentException erro) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Operacao nao realizada: " + erro.getMessage());
         }
     }
 

@@ -1,5 +1,7 @@
 package com.andre_enricco.visao.gui.cliente;
 
+import com.andre_enricco.repository.PersistenciaException;
+
 import javax.swing.*;
 
 import com.andre_enricco.controller.ClienteController;
@@ -38,44 +40,51 @@ public class AlterarCliente extends JPanel {
     }
 
     private void buscarCliente() {
-
         try {
-            int id = Integer.parseInt(formularioBusca.getValor(0).trim());
-            Cliente cliente = controller.buscar(id);
+            try {
+                int id = Integer.parseInt(formularioBusca.getValor(0).trim());
+                Cliente cliente = controller.buscar(id);
 
-            if (cliente == null) {
-                JOptionPane.showMessageDialog(this, "Cliente não encontrado.");
-                return;
+                if (cliente == null) {
+                    JOptionPane.showMessageDialog(this, "Cliente não encontrado.");
+                    return;
+                }
+
+                idClienteSelecionado = cliente.getId();
+                formularioEdicao.setValor(0, cliente.getNome());
+                formularioEdicao.setValor(1, cliente.getTelefone());
+
+
+            } catch (NumberFormatException erro) {
+                JOptionPane.showMessageDialog(this, "Digite um ID válido.");
             }
-
-            idClienteSelecionado = cliente.getId();
-            formularioEdicao.setValor(0, cliente.getNome());
-            formularioEdicao.setValor(1, cliente.getTelefone());
-
-
-        } catch (NumberFormatException erro) {
-            JOptionPane.showMessageDialog(this, "Digite um ID válido.");
+        } catch (PersistenciaException | IllegalArgumentException erro) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Operacao nao realizada: " + erro.getMessage());
         }
     }
 
     private void salvarAlteracoes() {
-        String nome = formularioEdicao.getValor(0).trim();
-        String telefone = formularioEdicao.getValor(1).trim();
-        
+        try {
+            String nome = formularioEdicao.getValor(0).trim();
+            String telefone = formularioEdicao.getValor(1).trim();
 
-        if (nome.isEmpty() || telefone.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Preencha nome e telefone.");
-            return;
+
+            if (nome.isEmpty() || telefone.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Preencha nome e telefone.");
+                return;
+            }
+
+            if (!FormatoUtils.telefoneValido(telefone)) {
+                JOptionPane.showMessageDialog(this, "Use o telefone no formato (dd) ddddd-dddd.");
+                return;
+            }
+
+            controller.alterar(idClienteSelecionado, nome, telefone);
+            JOptionPane.showMessageDialog(this, "Cliente alterado com sucesso.");
+            formularioEdicao.limparCampos();
+            formularioBusca.limparCampos();
+        } catch (PersistenciaException | IllegalArgumentException erro) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Operacao nao realizada: " + erro.getMessage());
         }
-
-        if (!FormatoUtils.telefoneValido(telefone)) {
-            JOptionPane.showMessageDialog(this, "Use o telefone no formato (dd) ddddd-dddd.");
-            return;
-        }
-
-        controller.alterar(idClienteSelecionado, nome, telefone);
-        JOptionPane.showMessageDialog(this, "Cliente alterado com sucesso.");
-        formularioEdicao.limparCampos();
-        formularioBusca.limparCampos();
     }
 }

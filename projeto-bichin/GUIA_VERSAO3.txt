@@ -1,0 +1,250 @@
+PETSHOP BICHIN - GUIA DA VERSAO 3 E DA APRESENTACAO
+
+1. COMO EXECUTAR NO INTELLIJ E MYSQL WORKBENCH
+
+1) Inicie seu MySQL Server e abra a conexao local no MySQL Workbench.
+2) No Workbench, use File > Open SQL Script e abra sql/criar_banco.sql deste projeto.
+3) Execute o script completo pelo botao de raio. Ele cria petshop_bichin e quatro tabelas.
+   O script usa IF NOT EXISTS e nao apaga tabelas nem registros. Requer MySQL 8.0.16 ou superior.
+4) Abra pom.xml no IntelliJ como projeto Maven e use JDK 17 ou superior.
+5) Atualize/recarregue o Maven para baixar o Connector/J.
+6) Copie banco.properties.exemplo para banco.properties, ao lado do pom.xml.
+7) Na copia, configure a URL, seu usuario e sua senha do MySQL:
+
+   db.url=jdbc:mysql://localhost:3306/petshop_bichin?connectTimeout=5000&socketTimeout=10000
+   db.usuario=seu_usuario
+   db.senha=sua_senha
+
+   Esses valores sao exemplos: substitua usuario/senha pela sua configuracao local.
+   banco.properties esta no .gitignore; nao coloque a senha em arquivos Java ou no arquivo de exemplo.
+   O arquivo e lido em UTF-8. A barra invertida em uma senha deve ser escrita duas vezes em .properties.
+8) Na configuracao de execucao, selecione com.andre_enricco.Main e coloque como Working directory
+   a pasta projeto-bichin, onde estao pom.xml e banco.properties.
+9) Recompile e execute. Sem argumentos, abre a GUI que ja existia no projeto do colega.
+   Para usar o terminal, informe --cmd em Program arguments na configuracao de execucao do IntelliJ.
+   Com --cmd, aparecem Conectado ao MySQL! e o menu SISTEMA BICHIN.
+
+Alternativa ao arquivo: configurar variaveis de ambiente na Run Configuration do IntelliJ:
+BICHIN_DB_URL, BICHIN_DB_USUARIO e BICHIN_DB_SENHA.
+Quando definidas, elas prevalecem sobre banco.properties.
+A aplicacao nao cria automaticamente o banco: execute o SQL primeiro.
+
+O banco inicia vazio. Cadastre um servico, depois um pet com seu novo cliente e, por fim,
+um servico prestado com data de hoje ou futura e valor nao negativo.
+Feche e reabra a aplicacao: os cadastros continuam no MySQL.
+Os .txt antigos foram mantidos em dados como referencia.
+Eles nao sao mais carregados nem regravados na inicializacao; portanto, reiniciar nao duplica dados.
+Nao ha importacao automatica dos registros antigos. Os dados do novo banco sao independentes.
+
+Para conferir no Workbench:
+USE petshop_bichin;
+SELECT * FROM clientes;
+SELECT * FROM pets;
+SELECT * FROM servicos;
+SELECT * FROM servicos_prestados;
+
+Se a conexao falhar, confira servico MySQL ativo, porta, usuario, senha e nome do banco.
+Se faltar uma tabela, execute o script no mesmo banco informado na URL.
+Uma falha na inicializacao mostra a mensagem e orienta a corrigir a configuracao antes de executar novamente.
+Uma falha durante uma operacao mostra a mensagem e volta ao menu.
+
+2. O QUE O SISTEMA FAZ
+
+Gerencia clientes, pets, servicos e prestacoes realizadas/agendadas para os pets.
+O cliente e criado junto do primeiro pet. Um cliente pode ter varios pets.
+Um pet tem uma das quatro especies: CAO, GATO, PASSARO ou PEIXE.
+Um servico pode ser interno (CRMV) ou externo (custo do terceirizado).
+Uma prestacao associa pet, servico, data e valor efetivamente cobrado.
+A GUI do colega foi preservada e e a interface padrao.
+O terminal continua disponivel pelo argumento --cmd, sem criar uma interface grafica nova.
+
+3. PACOTES E PRINCIPAIS CLASSES
+
+Main: ponto de entrada; cria Application e chama iniciar().
+application/Application: monta os objetos e conecta as camadas; testa a conexao antes do menu.
+visao/cmd: menus UiCmdCliente, UiCmdPet, UiCmdServico e UiCmdServicoPrestado.
+UI_Cmd: menu principal, que encaminha para os quatro menus.
+controller: recebe os pedidos da visao e chama os services. ServicoController tambem escolhe a subclasse.
+service: mantem as regras anteriores, como impedir prestacao no passado/negativa e bloquear exclusoes vinculadas.
+repository: executa INSERT, SELECT, UPDATE e DELETE com JDBC; reconstroi os objetos vindos do MySQL.
+repository/mysql/Conexao: le a configuracao e abre uma conexao JDBC.
+repository/PersistenciaException: representa uma falha de banco e traduz erros comuns para mensagens claras.
+model: Cliente, Pet, Especie, Servico, ServicoInterno, ServicoExterno e ServicoPrestado.
+util: InputUtils le entradas; FormatoUtils converte/valida datas, telefone e especie; OutputUtils formata datas.
+config/CaminhosArquivo: classe antiga preservada, agora sem uso no fluxo MySQL.
+
+4. COMO JAVA E MYSQL SE COMUNICAM
+
+Maven baixa com.mysql:mysql-connector-j. Esse e o driver que implementa a comunicacao com o MySQL.
+Conexao.getConexao() usa DriverManager.getConnection(url, usuario, senha).
+A URL informa servidor, porta e banco. Usuario e senha autenticam a conexao.
+Cada operacao recebe sua propria Connection e a fecha com try-with-resources.
+A classe foi baseada no exemplo do PDF, com configuracao externa em vez de senha escrita no Java.
+Nao se compartilha uma Connection estatica: isso evita que uma consulta feche a conexao de outra.
+Connection, PreparedStatement e ResultSet sao interfaces da API JDBC implementadas pelo driver.
+Nao criamos a interface generica Repository<T>, pois era opcional e exigiria mudar contratos das outras camadas.
+Mantivemos os nomes e assinaturas dos repositórios ja usados pelos services.
+
+5. TABELAS E RELACIONAMENTOS
+
+clientes: id, nome, telefone. O id e a chave primaria.
+pets: id, nome, especie, raca, id_cliente, nascimento. id_cliente referencia clientes.
+servicos: id, descricao, valor-base, tipo, crmv e valor_terceirizado.
+servicos_prestados: id, id_servico, data, valor_cobrado, id_pet. As duas referencias sao chaves estrangeiras.
+
+Os IDs continuam informados pelo usuario; nao foram trocados por numeracao automatica.
+O enum e salvo pelo nome (CAO, GATO, PASSARO ou PEIXE), nao pela posicao na lista.
+Dates Java LocalDate sao convertidas para java.sql.Date ao gravar e voltam para LocalDate ao ler.
+Os valores usam DOUBLE para manter o tipo double ja usado pelo projeto.
+O valor final nao precisa ser salvo: ele e calculado pelas subclasses a partir dos valores persistidos.
+As tabelas usam InnoDB, permitindo chaves estrangeiras e transacoes.
+
+A tabela servicos armazena ambas as subclasses:
+INTERNO: possui CRMV, valor_terceirizado zero; final = base.
+EXTERNO: CRMV nulo, possui valor_terceirizado; final = base + terceirizado.
+lerServico() consulta tipo e instancia ServicoInterno ou ServicoExterno.
+Uma restricao CHECK impede tipos ou combinacoes de campos inconsistentes.
+
+O banco impede excluir cliente que ainda tenha pet e servico que ainda tenha prestacao.
+Ao excluir pet, ON DELETE CASCADE remove suas prestacoes.
+A mesma transacao remove o dono somente se nao houver outro pet dele.
+Essa e a regra que ja existia na Versao 2, aplicada com seguranca no banco.
+
+6. INSERIR, CONSULTAR, ALTERAR E REMOVER
+
+INSERT INTO ... VALUES (?, ...): cadastra um registro.
+SELECT ... WHERE id = ?: consulta um registro; se nao existir, buscarPorId retorna null.
+SELECT ... ORDER BY id: lista registros vindos do banco, devolvidos em um ArrayList temporario.
+UPDATE ... SET ... WHERE id = ?: altera um registro.
+DELETE FROM ... WHERE id = ?: remove um registro, se os relacionamentos permitirem.
+Servicos prestados mantiveram as operacoes ja existentes: cadastro, buscas, listagem e remocao.
+Nao foi criado um novo menu de alteracao de prestacoes.
+
+PreparedStatement recebe o SQL com ?; setInt, setString, setDate e setDouble informam os valores.
+O dado digitado nao e concatenado ao SQL. Uma aspa num nome continua sendo parte do nome.
+executeUpdate() faz INSERT/UPDATE/DELETE; executeQuery() devolve ResultSet para um SELECT.
+resultado.next() avanca por cada linha; os getters leem as colunas e os construtores montam os models.
+try-with-resources fecha Connection, PreparedStatement e ResultSet mesmo em caso de erro.
+O ArrayList serve apenas para devolver uma lista ao menu. A fonte permanente e o MySQL.
+As consultas por periodo/dono/cliente mantiveram a filtragem simples anterior sobre resultados lidos do banco.
+
+7. TRANSACOES E EXCECOES
+
+adicionarComCliente(Pet): inserir cliente e inserir pet devem acontecer juntos.
+setAutoCommit(false) inicia o conjunto; commit confirma os dois; rollback desfaz se alguma etapa falhar.
+Assim, um erro ao salvar pet nao deixa um cliente parcial cadastrado.
+remover(Pet): excluir o pet, suas prestacoes e, se necessario, o ultimo dono tambem e atomico.
+O MySQL continua responsavel por proteger as referencias com FK.
+
+SQLException representa erro vindo do driver/banco.
+O repository a transforma em PersistenciaException, mantendo a causa original.
+A mensagem inclui o codigo SQL e o estado SQL para ajudar a identificar o problema.
+Exemplos: 1062 = ID duplicado; 1451 = registro ainda referenciado; 1452 = referencia inexistente;
+1045 = usuario/senha incorretos; 1049/1146 = banco/tabela inexistente; 3819 = restricao de dados.
+IllegalArgumentException representa dados invalidos ou uma alteracao/remocao de registro inexistente.
+Os menus capturam essas excecoes, exibem Operacao nao realizada e continuam funcionando.
+Datas/telefones/especies/valores digitados incorretamente sao tratados na leitura.
+Valores NaN e Infinity nao sao aceitos como numeros validos.
+As regras de data passada e valor negativo continuam em ServicoPrestadoService, com as excecoes especificas atualizadas pelo colega.
+
+8. HERANCA E POLIMORFISMO NO NOSSO PROJETO
+
+Servico e abstrata: nao existe new Servico(...).
+Ela concentra id, descricao e valor-base e declara valorFinalDoServico() abstrato.
+ServicoInterno extends Servico: adiciona crmv; sobrescreve o calculo retornando getValor().
+ServicoExterno extends Servico: adiciona valorTerceirizado; retorna getValor() + valorTerceirizado.
+O Controller e o Repository guardam a referencia como Servico, mas criam uma das duas subclasses.
+Quando chamamos servico.valorFinalDoServico(), o Java executa o metodo da subclasse real.
+Isso e polimorfismo. Exemplo: interno 120 -> 120; externo 80 + 50 -> 130.
+ServicoPrestado associa um Servico e um Pet; ele nao precisa conhecer a formula de cada subclasse.
+
+9. CAMINHO COMPLETO DE UM CADASTRO
+
+Exemplo: cadastrar um servico externo de base 80 e terceirizado 50.
+1) UI_Cmd abre UiCmdServico pelo menu 3.
+2) UiCmdServico.adicionar le ID, descricao, base, tipo 2 e valor do terceirizado.
+3) Chama ServicoController.adicionarExterno com valorTerceirizado 50.
+4) O Controller cria new ServicoExterno(id, descricao, 80, 50).
+5) ServicoService.adicionar valida os numeros e encaminha o objeto ao Repository.
+6) ServicoRepository.adicionar abre Conexao e prepara o INSERT com ?.
+7) Os setters preenchem tipo EXTERNO, CRMV nulo e os dois valores. executeUpdate grava no MySQL.
+8) Os recursos sao fechados e a visao mostra sucesso.
+9) Ao consultar, lerServico instancia ServicoExterno e valorFinalDoServico devolve 130.
+10) Ao fechar o Java, nada e apagado: outra execucao consulta as mesmas linhas do MySQL.
+
+10. O QUE ESTUDAR PRIMEIRO
+
+Primeiro: Main, Application e UI_Cmd, para entender como o sistema comeca.
+Segundo: model/Servico, ServicoInterno e ServicoExterno, para explicar heranca e os calculos.
+Terceiro: ServicoPrestadoService.adicionar, para explicar as duas regras da Versao 2.
+Quarto: Conexao e banco.properties.exemplo, para explicar a ligacao com o MySQL.
+Quinto: ClienteRepository, por ser o exemplo mais curto de CRUD completo.
+Sexto: ServicoRepository.lerServico, para explicar como o banco reconstrói subclasses.
+Setimo: PetRepository.adicionarComCliente e remover, para explicar commit, rollback e vinculos.
+Oitavo: criar_banco.sql e PersistenciaException, para explicar PK, FK e erros.
+Leia depois as consultas especificas de ServicoPrestadoRepository e os menus que as chamam.
+Os Controllers e Services preservados continuam com seus nomes e funcoes anteriores.
+O Controller usa adicionarInterno/adicionarExterno, conforme a atualizacao do colega.
+Dados invalidos na prestacao geram IllegalArgumentException com a mensagem especifica do Service.
+
+11. DEZ PERGUNTAS QUE O PROFESSOR PODE FAZER
+
+1) O que mudou da Versao 2 para a 3?
+Resposta: os dados permanentes sairam do ArrayList/arquivos e passaram para MySQL usando JDBC.
+Os models, controllers e regras anteriores continuam sendo usados.
+
+2) Por que existe a camada Repository?
+Resposta: ela concentra o SQL. O menu e o Controller nao precisam saber como o banco grava os dados.
+
+3) O que e JDBC e para que serve o Connector/J?
+Resposta: JDBC e a API do Java para banco de dados. Connector/J e o driver que permite usa-la com MySQL.
+
+4) Por que usamos PreparedStatement?
+Resposta: para separar o comando SQL dos valores. Os ? recebem parametros e uma entrada com aspas nao vira SQL.
+
+5) Onde usamos heranca e polimorfismo?
+Resposta: ServicoInterno e ServicoExterno herdam de Servico. A chamada valorFinalDoServico usa a formula
+correta de acordo com a subclasse, mesmo quando a variavel e do tipo Servico.
+
+6) Por que Servico e abstrata?
+Resposta: todo servico precisa ser interno ou externo. A classe base guarda os dados comuns e obriga
+cada subclasse a implementar o calculo do valor final.
+
+7) Como o enum de especies e salvo?
+Resposta: gravamos name(), por exemplo CAO. Ao ler usamos Especie.valueOf para reconstruir o enum.
+Isso evita depender da posicao da especie na enumeracao.
+
+8) O que acontece se o cadastro do pet falhar depois de inserir o cliente?
+Resposta: os dois INSERTs estao na mesma transacao. O rollback desfaz a insercao do cliente.
+So damos commit quando os dois cadastros terminam sem erro.
+
+9) Qual a diferenca entre chave primaria e estrangeira?
+Resposta: primaria identifica uma linha, como clientes.id. Estrangeira aponta para outra tabela,
+como pets.id_cliente, e impede um pet de apontar para cliente inexistente.
+
+10) Como o programa trata ID duplicado ou queda do banco?
+Resposta: o driver gera SQLException; o Repository lanca PersistenciaException com mensagem clara.
+O menu captura e informa o erro. Na inicializacao, orienta corrigir a conexao e executar novamente.
+
+12. OBSERVACOES PARA A ENTREGA
+
+Nao e necessario criar interface generica, framework, pool de conexoes ou ferramenta de migracao.
+A classe de conexao usa apenas Java/JDBC; o unico driver declarado no Maven e o Connector/J.
+O Maven tambem resolve automaticamente a dependencia transitiva protobuf-java do driver.
+Nao foram acrescentadas outras dependencias diretamente ao projeto.
+Referencia oficial das coordenadas Maven: https://dev.mysql.com/doc/connector-j/en/connector-j-installing-maven.html
+
+A configuracao no seu MySQL pessoal ainda deve ser preenchida por voce.
+Os testes realizados usaram um MySQL real separado, com dados ficticios, na porta 3307.
+O servidor pessoal da porta 3306 e os dados existentes nao foram alterados.
+A conexao pela interface do Workbench nao foi automatizada; siga o passo a passo da secao 1.
+A integracao inclui os seis commits novos do colega ate 9f8b049.
+A GUI existente foi exercitada por testes Swing reais: cadastro interno/externo, CRMV,
+valor final, previa e cadastro de prestacao, data invalida e mensagens de erro.
+Foram aprovadas 58 verificacoes JDBC, 6 de reabertura e 12 da GUI; os fluxos do terminal tambem passaram.
+As mensagens especificas de excecao adicionadas pelo colega foram preservadas.
+Para persistencia real na maquina de outra pessoa, execute o SQL e configure seu proprio banco.properties.
+A integracao foi preparada em branch separada baseada na main atual; o projeto original e o stash de backup foram preservados.
+O .gitignore protege o arquivo local de senha e novos arquivos gerados.
+Arquivos target ja rastreados pelo Git continuam aparecendo como modificados de execucoes anteriores;
+eles nao foram apagados nem substituidos nesta tarefa.

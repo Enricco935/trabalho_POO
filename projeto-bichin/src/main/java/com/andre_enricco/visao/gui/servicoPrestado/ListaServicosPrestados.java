@@ -1,5 +1,7 @@
 package com.andre_enricco.visao.gui.servicoPrestado;
 
+import com.andre_enricco.repository.PersistenciaException;
+
 import com.andre_enricco.controller.ServicoPrestadoController;
 import com.andre_enricco.model.ServicoPrestado;
 import com.andre_enricco.util.FormatoUtils;
@@ -26,18 +28,22 @@ public class ListaServicosPrestados extends ModeloTabelaGenerica implements Tela
 
     @Override
     public void atualizar() {
-        limparLinhas();
-        for (ServicoPrestado servicoPrestado : controller.listar()) {
-            adicionarLinha(new Object[] {
-                servicoPrestado.getId(),
-                servicoPrestado.getServico() == null ? "" : servicoPrestado.getServico().getDescricao(),
-                FormatoUtils.formatarData(servicoPrestado.getData()),
-                servicoPrestado.getValorCobrado(),
-                servicoPrestado.getPet() == null ? "" : servicoPrestado.getPet().getNome(),
-                servicoPrestado.getPet() == null || servicoPrestado.getPet().getCliente() == null
-                        ? ""
-                        : servicoPrestado.getPet().getCliente().getNome()
-            });
+        try {
+            limparLinhas();
+            for (ServicoPrestado servicoPrestado : controller.listar()) {
+                adicionarLinha(new Object[] {
+                    servicoPrestado.getId(),
+                    servicoPrestado.getServico() == null ? "" : servicoPrestado.getServico().getDescricao(),
+                    FormatoUtils.formatarData(servicoPrestado.getData()),
+                    servicoPrestado.getValorCobrado(),
+                    servicoPrestado.getPet() == null ? "" : servicoPrestado.getPet().getNome(),
+                    servicoPrestado.getPet() == null || servicoPrestado.getPet().getCliente() == null
+                            ? ""
+                            : servicoPrestado.getPet().getCliente().getNome()
+                });
+            }
+        } catch (PersistenciaException | IllegalArgumentException erro) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Operacao nao realizada: " + erro.getMessage());
         }
     }
 }

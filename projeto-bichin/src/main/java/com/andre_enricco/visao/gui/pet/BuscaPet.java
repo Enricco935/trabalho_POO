@@ -2,6 +2,8 @@ package com.andre_enricco.visao.gui.pet;
 
 import java.awt.BorderLayout;
 
+import com.andre_enricco.repository.PersistenciaException;
+
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
@@ -46,6 +48,8 @@ public class BuscaPet extends JPanel {
                     FormatoUtils.formatarData(pet.getNascimento()),
                     pet.getCliente() == null ? "" : pet.getCliente().getNome()
                 });
+            } catch (PersistenciaException erro) {
+                javax.swing.JOptionPane.showMessageDialog(this, "Operacao nao realizada: " + erro.getMessage());
             } catch (NumberFormatException erro) {
                 JOptionPane.showMessageDialog(this, "Digite um ID válido.");
             }

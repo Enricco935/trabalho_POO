@@ -2,6 +2,8 @@ package com.andre_enricco.visao.gui.servicoPrestado;
 
 import java.awt.BorderLayout;
 
+import com.andre_enricco.repository.PersistenciaException;
+
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
@@ -38,25 +40,29 @@ public class MaiorValorPorCliente extends JPanel {
     }
 
     private void buscar() {
-        tabela.limparLinhas();
-
         try {
-            int id = Integer.parseInt(formulario.getValor(0).trim());
-            Cliente cliente = clienteController.buscar(id);
+            tabela.limparLinhas();
 
-            if (cliente == null) {
-                JOptionPane.showMessageDialog(this, "Cliente não encontrado.");
-                return;
+            try {
+                int id = Integer.parseInt(formulario.getValor(0).trim());
+                Cliente cliente = clienteController.buscar(id);
+
+                if (cliente == null) {
+                    JOptionPane.showMessageDialog(this, "Cliente não encontrado.");
+                    return;
+                }
+
+                double maiorValor = servicoPrestadoController.maiorValorPorCliente(cliente);
+                tabela.adicionarLinha(new Object[] {
+                    cliente.getId(),
+                    cliente.getNome(),
+                    maiorValor
+                });
+            } catch (NumberFormatException erro) {
+                JOptionPane.showMessageDialog(this, "Digite um ID válido.");
             }
-
-            double maiorValor = servicoPrestadoController.maiorValorPorCliente(cliente);
-            tabela.adicionarLinha(new Object[] {
-                cliente.getId(),
-                cliente.getNome(),
-                maiorValor
-            });
-        } catch (NumberFormatException erro) {
-            JOptionPane.showMessageDialog(this, "Digite um ID válido.");
+        } catch (PersistenciaException | IllegalArgumentException erro) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Operacao nao realizada: " + erro.getMessage());
         }
     }
 }

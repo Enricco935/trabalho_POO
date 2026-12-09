@@ -6,6 +6,7 @@ import com.andre_enricco.controller.ClienteController;
 import com.andre_enricco.controller.ServicoPrestadoController;
 import com.andre_enricco.model.Servico;
 import com.andre_enricco.util.InputUtils;
+import com.andre_enricco.repository.PersistenciaException;
 import com.andre_enricco.util.OutputUtils;
 
 public class UiCmdServicoPrestado {
@@ -172,36 +173,40 @@ public class UiCmdServicoPrestado {
             System.out.println("9 - Voltar ao menu principal");
             opcao = InputUtils.lerInteiro("Escolha uma opcao: ");
 
-            switch (opcao) {
-                case 1:
-                    listar();
-                    break;
-                case 2:
-                    buscar();
-                    break;
-                case 3:
-                    adicionar();
-                    break;
-                case 4:
-                    apagar();
-                    break;
-                case 5:
-                    animaisDoDono();
-                    break;
-                case 6:
-                    servicosPorPeriodo();
-                    break;
-                case 7:
-                    maiorValor();
-                    break;
-                case 8:
-                    servicosDoCliente();
-                    break;
-                case 9:
-                    System.out.println("Voltando ao menu principal.");
-                    break;
-                default:
-                    System.out.println("Opcao invalida. Digite um numero de 1 a 9.");
+            try {
+                switch (opcao) {
+                    case 1:
+                        listar();
+                        break;
+                    case 2:
+                        buscar();
+                        break;
+                    case 3:
+                        adicionar();
+                        break;
+                    case 4:
+                        apagar();
+                        break;
+                    case 5:
+                        animaisDoDono();
+                        break;
+                    case 6:
+                        servicosPorPeriodo();
+                        break;
+                    case 7:
+                        maiorValor();
+                        break;
+                    case 8:
+                        servicosDoCliente();
+                        break;
+                    case 9:
+                        System.out.println("Voltando ao menu principal.");
+                        break;
+                    default:
+                        System.out.println("Opcao invalida. Digite um numero de 1 a 9.");
+                }
+            } catch (PersistenciaException | IllegalArgumentException erro) {
+                System.out.println("Operacao nao realizada: " + erro.getMessage());
             }
         }
     }

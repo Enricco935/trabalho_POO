@@ -1,5 +1,7 @@
 package com.andre_enricco.visao.gui.servico;
 
+import com.andre_enricco.repository.PersistenciaException;
+
 import javax.swing.*;
 
 import com.andre_enricco.controller.ServicoController;
@@ -36,40 +38,48 @@ public class AlterarServico extends JPanel {
 
     private void buscarServico() {
         try {
-            int id = Integer.parseInt(formularioBusca.getValor(0).trim());
-            Servico servico = controller.buscar(id);
+            try {
+                int id = Integer.parseInt(formularioBusca.getValor(0).trim());
+                Servico servico = controller.buscar(id);
 
-            if (servico == null) {
-                JOptionPane.showMessageDialog(this, "Serviço não encontrado.");
-                return;
+                if (servico == null) {
+                    JOptionPane.showMessageDialog(this, "Serviço não encontrado.");
+                    return;
+                }
+
+                idServicoSelecionado = servico.getId();
+                formularioEdicao.setValor(0, servico.getDescricao());
+                formularioEdicao.setValor(1, String.valueOf(servico.getValor()));
+
+            } catch (NumberFormatException erro) {
+                JOptionPane.showMessageDialog(this, "Digite um ID válido.");
             }
-
-            idServicoSelecionado = servico.getId();
-            formularioEdicao.setValor(0, servico.getDescricao());
-            formularioEdicao.setValor(1, String.valueOf(servico.getValor()));
-
-        } catch (NumberFormatException erro) {
-            JOptionPane.showMessageDialog(this, "Digite um ID válido.");
+        } catch (PersistenciaException | IllegalArgumentException erro) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Operacao nao realizada: " + erro.getMessage());
         }
     }
 
     private void salvarAlteracoes() {
-        String descricao = formularioEdicao.getValor(0).trim();
-        String textoValor = formularioEdicao.getValor(1).trim();
-
-        if (descricao.isEmpty() || textoValor.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Preencha todos os campos.");
-            return;
-        }
-
         try {
-            double valor = Double.parseDouble(textoValor);
-            controller.alterar(idServicoSelecionado, descricao, valor);
-            JOptionPane.showMessageDialog(this, "Serviço alterado com sucesso.");
-            formularioBusca.limparCampos();
-            formularioEdicao.limparCampos();
-        } catch (NumberFormatException erro) {
-            JOptionPane.showMessageDialog(this, "Digite um valor válido, usando ponto para decimais.");
+            String descricao = formularioEdicao.getValor(0).trim();
+            String textoValor = formularioEdicao.getValor(1).trim();
+
+            if (descricao.isEmpty() || textoValor.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Preencha todos os campos.");
+                return;
+            }
+
+            try {
+                double valor = Double.parseDouble(textoValor);
+                controller.alterar(idServicoSelecionado, descricao, valor);
+                JOptionPane.showMessageDialog(this, "Serviço alterado com sucesso.");
+                formularioBusca.limparCampos();
+                formularioEdicao.limparCampos();
+            } catch (NumberFormatException erro) {
+                JOptionPane.showMessageDialog(this, "Digite um valor válido, usando ponto para decimais.");
+            }
+        } catch (PersistenciaException | IllegalArgumentException erro) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Operacao nao realizada: " + erro.getMessage());
         }
     }
 }
