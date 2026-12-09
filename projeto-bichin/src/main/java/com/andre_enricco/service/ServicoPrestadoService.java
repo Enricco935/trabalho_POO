@@ -70,7 +70,7 @@ public class ServicoPrestadoService {
         return servicoPrestadoRepository.buscarPorPeriodo(dataInicio, dataFim);
     }
 
-    public boolean adicionar(int id, LocalDate data, int idPet, int idServico, double valor) {
+    public int adicionar(LocalDate data, int idPet, int idServico, double valor) {
         if (data == null) {
             throw new IllegalArgumentException("Informe uma data válida para o serviço prestado.");
         }
@@ -80,10 +80,6 @@ public class ServicoPrestadoService {
         if (valor < 0) {
             throw new IllegalArgumentException("O valor cobrado não pode ser negativo.");
         }
-        if (servicoPrestadoRepository.buscarPorId(id) != null) {
-            throw new IllegalArgumentException("Já existe um serviço prestado com esse ID.");
-        }
-
         Pet pet = petRepository.buscarPorId(idPet);
         if (pet == null) {
             throw new IllegalArgumentException("Pet não encontrado. Confira o ID informado.");
@@ -95,8 +91,9 @@ public class ServicoPrestadoService {
             throw new IllegalArgumentException("A data do serviço prestado não pode estar no passado.");
         }
 
-        servicoPrestadoRepository.adicionar(new ServicoPrestado(id, servico, data, valor, pet));
-        return true;
+        ServicoPrestado servicoPrestado = new ServicoPrestado(0, servico, data, valor, pet);
+        servicoPrestadoRepository.adicionar(servicoPrestado);
+        return servicoPrestado.getId();
     }
 
     public Pet buscarPet(int id) {
