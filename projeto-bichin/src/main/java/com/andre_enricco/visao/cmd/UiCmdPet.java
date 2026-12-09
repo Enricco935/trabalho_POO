@@ -29,12 +29,6 @@ public class UiCmdPet {
     }
 
     private void adicionar() {
-        int idPet = InputUtils.lerInteiro("Digite o ID do pet: ");
-        if (controllerPet.buscar(idPet) != null) {
-            System.out.println("Ja existe um pet com esse ID.");
-            return;
-        }
-
         String nomePet = InputUtils.lerTexto("Digite o nome do pet: ");
         Especie especie = null;
         while (especie == null) {
@@ -47,21 +41,12 @@ public class UiCmdPet {
         String raca = InputUtils.lerTexto("Digite a raca do pet: ");
         LocalDate nascimento = InputUtils.lerData("Digite a data de nascimento do pet (dd/MM/aaaa): ");
 
-        int idCliente = InputUtils.lerInteiro("Digite o ID do novo cliente: ");
-        if (controllerCliente.buscar(idCliente) != null) {
-            System.out.println("Ja existe um cliente com esse ID.");
-            return;
-        }
-
         String nomeCliente = InputUtils.lerTexto("Digite o nome do cliente: ");
         String telefoneCliente = InputUtils.lerTelefone("Digite o telefone do cliente (dd) ddddd-dddd: ");
 
-        if (controllerPet.adicionar(idPet, nomePet, especie, raca, nascimento,
-                idCliente, nomeCliente, telefoneCliente)) {
-            System.out.println("Cliente e pet adicionados com sucesso.");
-        } else {
-            System.out.println("Nao foi possivel adicionar o cliente e o pet. Verifique os IDs informados.");
-        }
+        var pet = controllerPet.adicionar(nomePet, especie, raca, nascimento, nomeCliente, telefoneCliente);
+        System.out.println("Cliente e pet adicionados com sucesso. ID do pet: " + pet.getId()
+                + " - ID do cliente: " + pet.getDonoId());
     }
 
     private void buscar() {

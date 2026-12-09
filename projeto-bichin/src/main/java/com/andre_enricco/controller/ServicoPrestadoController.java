@@ -44,8 +44,8 @@ public class ServicoPrestadoController {
         return servicoPrestadoService.buscarPorPeriodo(dataInicio, dataFim);
     }
 
-    public boolean adicionar(int id, LocalDate data, int idPet, int idServico, double valor) {
-        return servicoPrestadoService.adicionar(id, data, idPet, idServico, valor);
+    public int adicionar(LocalDate data, int idPet, int idServico, double valor) {
+        return servicoPrestadoService.adicionar(data, idPet, idServico, valor);
     }
 
     public Pet buscarPet(int id) {

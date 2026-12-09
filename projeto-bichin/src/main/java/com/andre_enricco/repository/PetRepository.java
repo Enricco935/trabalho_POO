@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 
 import com.andre_enricco.model.*;
@@ -43,16 +44,19 @@ public class PetRepository {
 
     public void adicionar(Pet objeto) {
         validarPet(objeto);
-        String sql = "INSERT INTO pets (id, nome, especie, raca, id_cliente, nascimento) VALUES (?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO pets (nome, especie, raca, id_cliente, nascimento) VALUES (?, ?, ?, ?, ?)";
         try (Connection conexao = Conexao.getConexao();
-                PreparedStatement comando = conexao.prepareStatement(sql)) {
-            comando.setInt(1, objeto.getId());
-            comando.setString(2, objeto.getNome());
-            comando.setString(3, objeto.getEspecie().name());
-            comando.setString(4, objeto.getRaca());
-            comando.setInt(5, objeto.getCliente().getId());
-            comando.setDate(6, java.sql.Date.valueOf(objeto.getNascimento()));
+                PreparedStatement comando = conexao.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            comando.setString(1, objeto.getNome());
+            comando.setString(2, objeto.getEspecie().name());
+            comando.setString(3, objeto.getRaca());
+            comando.setInt(4, objeto.getCliente().getId());
+            comando.setDate(5, java.sql.Date.valueOf(objeto.getNascimento()));
             comando.executeUpdate();
+            try (ResultSet chaves = comando.getGeneratedKeys()) {
+                chaves.next();
+                objeto.setId(chaves.getInt(1));
+            }
         } catch (SQLException erro) {
             throw new PersistenciaException("Erro ao adicionar pet", erro);
         }
@@ -79,23 +83,30 @@ public class PetRepository {
 
     public void adicionarComCliente(Pet pet) {
         validarPet(pet);
-        String sqlCliente = "INSERT INTO clientes (id, nome, telefone) VALUES (?, ?, ?)";
-        String sqlPet = "INSERT INTO pets (id, nome, especie, raca, id_cliente, nascimento) VALUES (?, ?, ?, ?, ?, ?)";
+        String sqlCliente = "INSERT INTO clientes (nome, telefone) VALUES (?, ?)";
+        String sqlPet = "INSERT INTO pets (nome, especie, raca, id_cliente, nascimento) VALUES (?, ?, ?, ?, ?)";
         try (Connection conexao = Conexao.getConexao()) {
             conexao.setAutoCommit(false);
-            try (PreparedStatement cliente = conexao.prepareStatement(sqlCliente);
-                    PreparedStatement animal = conexao.prepareStatement(sqlPet)) {
-                cliente.setInt(1, pet.getCliente().getId());
-                cliente.setString(2, pet.getCliente().getNome());
-                cliente.setString(3, pet.getCliente().getTelefone());
+            try (PreparedStatement cliente = conexao.prepareStatement(sqlCliente, Statement.RETURN_GENERATED_KEYS);
+                    PreparedStatement animal = conexao.prepareStatement(sqlPet, Statement.RETURN_GENERATED_KEYS)) {
+                cliente.setString(1, pet.getCliente().getNome());
+                cliente.setString(2, pet.getCliente().getTelefone());
                 cliente.executeUpdate();
-                animal.setInt(1, pet.getId());
-                animal.setString(2, pet.getNome());
-                animal.setString(3, pet.getEspecie().name());
-                animal.setString(4, pet.getRaca());
-                animal.setInt(5, pet.getCliente().getId());
-                animal.setDate(6, java.sql.Date.valueOf(pet.getNascimento()));
+                // O ID do cliente precisa ser conhecido antes de gravar o pet.
+                try (ResultSet chaves = cliente.getGeneratedKeys()) {
+                    chaves.next();
+                    pet.getCliente().setId(chaves.getInt(1));
+                }
+                animal.setString(1, pet.getNome());
+                animal.setString(2, pet.getEspecie().name());
+                animal.setString(3, pet.getRaca());
+                animal.setInt(4, pet.getCliente().getId());
+                animal.setDate(5, java.sql.Date.valueOf(pet.getNascimento()));
                 animal.executeUpdate();
+                try (ResultSet chaves = animal.getGeneratedKeys()) {
+                    chaves.next();
+                    pet.setId(chaves.getInt(1));
+                }
                 conexao.commit();
             } catch (SQLException | RuntimeException erro) {
                 try { conexao.rollback(); } catch (SQLException falha) { erro.addSuppressed(falha); }

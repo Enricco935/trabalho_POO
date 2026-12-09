@@ -22,12 +22,10 @@ public class AdicionarPetANovoCliente extends JPanel {
         setLayout(new BorderLayout());
 
         formulario = new ModeloFormulario(new String[] {
-            "ID do pet:",
             "Nome do pet:",
             "Espécie:",
             "Raça:",
             "Nascimento (dd/MM/aaaa):",
-            "ID do novo cliente:",
             "Nome do cliente:",
             "Telefone do cliente:"
         }, "Cadastrar pet e cliente");
@@ -38,18 +36,15 @@ public class AdicionarPetANovoCliente extends JPanel {
 
     private void cadastrar() {
         try {
-            String idPetTexto = formulario.getValor(0).trim();
-            String nomePet = formulario.getValor(1).trim();
-            String especie = formulario.getValor(2).trim();
-            String raca = formulario.getValor(3).trim();
-            String nascimentoTexto = formulario.getValor(4).trim();
-            String idClienteTexto = formulario.getValor(5).trim();
-            String nomeCliente = formulario.getValor(6).trim();
-            String telefoneCliente = formulario.getValor(7).trim();
+            String nomePet = formulario.getValor(0).trim();
+            String especie = formulario.getValor(1).trim();
+            String raca = formulario.getValor(2).trim();
+            String nascimentoTexto = formulario.getValor(3).trim();
+            String nomeCliente = formulario.getValor(4).trim();
+            String telefoneCliente = formulario.getValor(5).trim();
 
-            if (idPetTexto.isEmpty() || nomePet.isEmpty() || especie.isEmpty() || raca.isEmpty()
-                    || nascimentoTexto.isEmpty() || idClienteTexto.isEmpty() || nomeCliente.isEmpty()
-                    || telefoneCliente.isEmpty()) {
+            if (nomePet.isEmpty() || especie.isEmpty() || raca.isEmpty()
+                    || nascimentoTexto.isEmpty() || nomeCliente.isEmpty() || telefoneCliente.isEmpty()) {
                 JOptionPane.showMessageDialog(this, "Preencha todos os campos.");
                 return;
             }
@@ -60,21 +55,13 @@ public class AdicionarPetANovoCliente extends JPanel {
             }
 
             try {
-                boolean cadastrado = controller.adicionarComNovoCliente(
-                        Integer.parseInt(idPetTexto), nomePet, FormatoUtils.parseEspecie(especie), raca,
-                        FormatoUtils.converterData(nascimentoTexto), Integer.parseInt(idClienteTexto),
-                        nomeCliente, telefoneCliente);
+                var pet = controller.adicionarComNovoCliente(
+                        nomePet, FormatoUtils.parseEspecie(especie), raca,
+                        FormatoUtils.converterData(nascimentoTexto), nomeCliente, telefoneCliente);
 
-                if (!cadastrado) {
-                    JOptionPane.showMessageDialog(this,
-                            "Não foi possível cadastrar. O ID do pet ou do cliente já existe.");
-                    return;
-                }
-
-                JOptionPane.showMessageDialog(this, "Pet e novo cliente cadastrados com sucesso.");
+                JOptionPane.showMessageDialog(this, "Pet e novo cliente cadastrados com sucesso. ID do pet: "
+                        + pet.getId() + " - ID do cliente: " + pet.getDonoId());
                 formulario.limparCampos();
-            } catch (NumberFormatException erro) {
-                JOptionPane.showMessageDialog(this, "Os IDs do pet e do cliente precisam ser números.");
             } catch (DateTimeParseException erro) {
                 JOptionPane.showMessageDialog(this, "Use a data no formato dd/MM/aaaa.");
             }

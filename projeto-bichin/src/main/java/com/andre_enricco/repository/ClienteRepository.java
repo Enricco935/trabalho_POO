@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 
 import com.andre_enricco.model.*;
@@ -42,13 +43,16 @@ public class ClienteRepository {
     }
 
     public void adicionar(Cliente objeto) {
-        String sql = "INSERT INTO clientes (id, nome, telefone) VALUES (?, ?, ?)";
+        String sql = "INSERT INTO clientes (nome, telefone) VALUES (?, ?)";
         try (Connection conexao = Conexao.getConexao();
-                PreparedStatement comando = conexao.prepareStatement(sql)) {
-            comando.setInt(1, objeto.getId());
-            comando.setString(2, objeto.getNome());
-            comando.setString(3, objeto.getTelefone());
+                PreparedStatement comando = conexao.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            comando.setString(1, objeto.getNome());
+            comando.setString(2, objeto.getTelefone());
             comando.executeUpdate();
+            try (ResultSet chaves = comando.getGeneratedKeys()) {
+                chaves.next();
+                objeto.setId(chaves.getInt(1));
+            }
         } catch (SQLException erro) {
             throw new PersistenciaException("Erro ao adicionar cliente", erro);
         }

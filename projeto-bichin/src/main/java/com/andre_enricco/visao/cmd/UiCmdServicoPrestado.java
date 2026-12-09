@@ -36,12 +36,6 @@ public class UiCmdServicoPrestado {
     }
 
     private void adicionar() {
-        int id = InputUtils.lerInteiro("Digite o ID do servico prestado: ");
-        if (controllerServicoPrestado.buscar(id) != null) {
-            System.out.println("Ja existe um servico prestado com esse ID.");
-            return;
-        }
-
         LocalDate data = InputUtils.lerData("Digite a data do servico (dd/MM/aaaa): ");
         int idPet = InputUtils.lerInteiro("Digite o ID do pet: ");
         if (controllerServicoPrestado.buscarPet(idPet) == null) {
@@ -64,8 +58,8 @@ public class UiCmdServicoPrestado {
         double valor = InputUtils.lerDouble("Digite o valor cobrado: ");
 
         try {
-            controllerServicoPrestado.adicionar(id, data, idPet, idServico, valor);
-            System.out.println("Servico prestado adicionado.");
+            int id = controllerServicoPrestado.adicionar(data, idPet, idServico, valor);
+            System.out.println("Servico prestado adicionado. ID: " + id);
         } catch (IllegalArgumentException erro) {
             System.out.println(erro.getMessage());
         }

@@ -22,7 +22,6 @@ public class AdicionarPetAClienteExistente extends JPanel {
         setLayout(new BorderLayout());
 
         formulario = new ModeloFormulario(new String[] {
-            "ID do pet:",
             "Nome do pet:",
             "Espécie:",
             "Raça:",
@@ -36,34 +35,27 @@ public class AdicionarPetAClienteExistente extends JPanel {
 
     private void cadastrar() {
         try {
-            String idPetTexto = formulario.getValor(0).trim();
-            String nomePet = formulario.getValor(1).trim();
-            String especie = formulario.getValor(2).trim();
-            String raca = formulario.getValor(3).trim();
-            String nascimentoTexto = formulario.getValor(4).trim();
-            String idClienteTexto = formulario.getValor(5).trim();
+            String nomePet = formulario.getValor(0).trim();
+            String especie = formulario.getValor(1).trim();
+            String raca = formulario.getValor(2).trim();
+            String nascimentoTexto = formulario.getValor(3).trim();
+            String idClienteTexto = formulario.getValor(4).trim();
 
-            if (idPetTexto.isEmpty() || nomePet.isEmpty() || especie.isEmpty() || raca.isEmpty()
+            if (nomePet.isEmpty() || especie.isEmpty() || raca.isEmpty()
                     || nascimentoTexto.isEmpty() || idClienteTexto.isEmpty()) {
                 JOptionPane.showMessageDialog(this, "Preencha todos os campos.");
                 return;
             }
 
             try {
-                boolean cadastrado = controller.adicionarAClienteExistente(
-                        Integer.parseInt(idPetTexto), nomePet, FormatoUtils.parseEspecie(especie), raca,
+                int id = controller.adicionarAClienteExistente(
+                        nomePet, FormatoUtils.parseEspecie(especie), raca,
                         FormatoUtils.converterData(nascimentoTexto), Integer.parseInt(idClienteTexto));
 
-                if (!cadastrado) {
-                    JOptionPane.showMessageDialog(this,
-                            "Não foi possível cadastrar. Verifique se o ID do pet já existe e se o cliente está cadastrado.");
-                    return;
-                }
-
-                JOptionPane.showMessageDialog(this, "Pet associado ao cliente cadastrado com sucesso.");
+                JOptionPane.showMessageDialog(this, "Pet associado ao cliente cadastrado com sucesso. ID do pet: " + id);
                 formulario.limparCampos();
             } catch (NumberFormatException erro) {
-                JOptionPane.showMessageDialog(this, "Os IDs do pet e do cliente precisam ser números.");
+                JOptionPane.showMessageDialog(this, "O ID do cliente precisa ser um número.");
             } catch (DateTimeParseException erro) {
                 JOptionPane.showMessageDialog(this, "Use a data no formato dd/MM/aaaa.");
             }

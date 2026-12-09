@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.ArrayList;
 
@@ -39,15 +40,18 @@ public class ServicoPrestadoRepository {
     }
 
     public void adicionar(ServicoPrestado servico) {
-        String sql = "INSERT INTO servicos_prestados (id, id_servico, data, valor_cobrado, id_pet) VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO servicos_prestados (id_servico, data, valor_cobrado, id_pet) VALUES (?, ?, ?, ?)";
         try (Connection conexao = Conexao.getConexao();
-                PreparedStatement comando = conexao.prepareStatement(sql)) {
-            comando.setInt(1, servico.getId());
-            comando.setInt(2, servico.getServico().getId());
-            comando.setDate(3, java.sql.Date.valueOf(servico.getData()));
-            comando.setDouble(4, servico.getValorCobrado());
-            comando.setInt(5, servico.getPet().getId());
+                PreparedStatement comando = conexao.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            comando.setInt(1, servico.getServico().getId());
+            comando.setDate(2, java.sql.Date.valueOf(servico.getData()));
+            comando.setDouble(3, servico.getValorCobrado());
+            comando.setInt(4, servico.getPet().getId());
             comando.executeUpdate();
+            try (ResultSet chaves = comando.getGeneratedKeys()) {
+                chaves.next();
+                servico.setId(chaves.getInt(1));
+            }
         } catch (SQLException erro) {
             throw new PersistenciaException("Erro ao adicionar servico prestado", erro);
         }

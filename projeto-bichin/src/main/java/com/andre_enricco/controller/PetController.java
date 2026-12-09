@@ -22,22 +22,20 @@ public class PetController {
         return petService.temServicosPrestados(idPet);
     }
 
-    public boolean adicionar(int idPet, String nomePet, Especie especie, String raca, LocalDate dataNascimento,
-            int idCliente, String nomeCliente, String telefoneCliente) {
-        return petService.adicionar(idPet, nomePet, especie, raca, dataNascimento,
-                idCliente, nomeCliente, telefoneCliente);
+    public Pet adicionar(String nomePet, Especie especie, String raca, LocalDate dataNascimento,
+            String nomeCliente, String telefoneCliente) {
+        return petService.adicionar(nomePet, especie, raca, dataNascimento, nomeCliente, telefoneCliente);
     }
 
-    public boolean adicionarAClienteExistente(int idPet, String nomePet, Especie especie, String raca,
+    public int adicionarAClienteExistente(String nomePet, Especie especie, String raca,
             LocalDate dataNascimento, int idCliente) {
-        return petService.adicionarAClienteExistente(idPet, nomePet, especie, raca,
-                dataNascimento, idCliente);
+        return petService.adicionarAClienteExistente(nomePet, especie, raca, dataNascimento, idCliente);
     }
 
-    public boolean adicionarComNovoCliente(int idPet, String nomePet, Especie especie, String raca,
-            LocalDate dataNascimento, int idCliente, String nomeCliente, String telefoneCliente) {
-        return petService.adicionarComNovoCliente(idPet, nomePet, especie, raca, dataNascimento,
-                idCliente, nomeCliente, telefoneCliente);
+    public Pet adicionarComNovoCliente(String nomePet, Especie especie, String raca,
+            LocalDate dataNascimento, String nomeCliente, String telefoneCliente) {
+        return petService.adicionarComNovoCliente(nomePet, especie, raca, dataNascimento,
+                nomeCliente, telefoneCliente);
     }
 
     public Pet buscar(int id) {

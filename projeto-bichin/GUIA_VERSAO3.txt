@@ -6,6 +6,8 @@ PETSHOP BICHIN - GUIA DA VERSAO 3 E DA APRESENTACAO
 2) No Workbench, use File > Open SQL Script e abra sql/criar_banco.sql deste projeto.
 3) Execute o script completo pelo botao de raio. Ele cria petshop_bichin e quatro tabelas.
    O script usa IF NOT EXISTS e nao apaga tabelas nem registros. Requer MySQL 8.0.16 ou superior.
+   Se o banco ja existia de uma versao com ID digitado, execute tambem, uma unica vez,
+   sql/migrar_auto_increment.sql. Sem isso os cadastros novos falham.
 4) Abra pom.xml no IntelliJ como projeto Maven e use JDK 17 ou superior.
 5) Atualize/recarregue o Maven para baixar o Connector/J.
 6) Copie banco.properties.exemplo para banco.properties, ao lado do pom.xml.
@@ -92,7 +94,10 @@ pets: id, nome, especie, raca, id_cliente, nascimento. id_cliente referencia cli
 servicos: id, descricao, valor-base, tipo, crmv e valor_terceirizado.
 servicos_prestados: id, id_servico, data, valor_cobrado, id_pet. As duas referencias sao chaves estrangeiras.
 
-Os IDs continuam informados pelo usuario; nao foram trocados por numeracao automatica.
+Os IDs sao gerados pelo MySQL (AUTO_INCREMENT); o usuario nao digita ID ao cadastrar.
+O Repository le o numero gerado com getGeneratedKeys() e grava no objeto com setId().
+A tela mostra o ID na mensagem de sucesso. Buscar, alterar e remover continuam pedindo o ID.
+IDs de registros apagados normalmente nao sao reaproveitados, entao podem existir saltos na numeracao.
 O enum e salvo pelo nome (CAO, GATO, PASSARO ou PEIXE), nao pela posicao na lista.
 Dates Java LocalDate sao convertidas para java.sql.Date ao gravar e voltam para LocalDate ao ler.
 Os valores usam DOUBLE para manter o tipo double ja usado pelo projeto.
@@ -162,13 +167,13 @@ ServicoPrestado associa um Servico e um Pet; ele nao precisa conhecer a formula 
 
 Exemplo: cadastrar um servico externo de base 80 e terceirizado 50.
 1) UI_Cmd abre UiCmdServico pelo menu 3.
-2) UiCmdServico.adicionar le ID, descricao, base, tipo 2 e valor do terceirizado.
+2) UiCmdServico.adicionar le descricao, base, tipo 2 e valor do terceirizado.
 3) Chama ServicoController.adicionarExterno com valorTerceirizado 50.
-4) O Controller cria new ServicoExterno(id, descricao, 80, 50).
+4) O Controller cria new ServicoExterno(0, descricao, 80, 50). O 0 indica que ainda nao ha ID.
 5) ServicoService.adicionar valida os numeros e encaminha o objeto ao Repository.
 6) ServicoRepository.adicionar abre Conexao e prepara o INSERT com ?.
 7) Os setters preenchem tipo EXTERNO, CRMV nulo e os dois valores. executeUpdate grava no MySQL.
-8) Os recursos sao fechados e a visao mostra sucesso.
+8) O ID gerado e guardado no objeto, os recursos sao fechados e a visao mostra sucesso com o ID.
 9) Ao consultar, lerServico instancia ServicoExterno e valorFinalDoServico devolve 130.
 10) Ao fechar o Java, nada e apagado: outra execucao consulta as mesmas linhas do MySQL.
 
@@ -222,8 +227,9 @@ So damos commit quando os dois cadastros terminam sem erro.
 Resposta: primaria identifica uma linha, como clientes.id. Estrangeira aponta para outra tabela,
 como pets.id_cliente, e impede um pet de apontar para cliente inexistente.
 
-10) Como o programa trata ID duplicado ou queda do banco?
-Resposta: o driver gera SQLException; o Repository lanca PersistenciaException com mensagem clara.
+10) Como o programa evita ID duplicado e trata queda do banco?
+Resposta: o ID e gerado pelo AUTO_INCREMENT, entao o usuario nao consegue repetir um numero.
+Se o banco falhar, o driver gera SQLException; o Repository lanca PersistenciaException com mensagem clara.
 O menu captura e informa o erro. Na inicializacao, orienta corrigir a conexao e executar novamente.
 
 12. OBSERVACOES PARA A ENTREGA

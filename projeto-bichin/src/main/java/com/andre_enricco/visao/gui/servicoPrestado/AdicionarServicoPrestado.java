@@ -24,7 +24,6 @@ public class AdicionarServicoPrestado extends JPanel {
     private final JTextField descricaoServico = new JTextField(15);
     private final JTextField valorCadastrado = new JTextField(15);
 
-    private final JTextField idServicoPrestado = new JTextField(15);
     private final JTextField data = new JTextField(15);
     private final JTextField idPet = new JTextField(15);
     private final JTextField valorCobrado = new JTextField(15);
@@ -60,9 +59,7 @@ public class AdicionarServicoPrestado extends JPanel {
         painelBuscaEPreview.add(painelBusca, BorderLayout.NORTH);
         painelBuscaEPreview.add(painelServico, BorderLayout.CENTER);
 
-        JPanel painelDadosPrestacao = new JPanel(new GridLayout(5, 2, 8, 8));
-        painelDadosPrestacao.add(new JLabel("ID do serviço prestado:"));
-        painelDadosPrestacao.add(idServicoPrestado);
+        JPanel painelDadosPrestacao = new JPanel(new GridLayout(4, 2, 8, 8));
         painelDadosPrestacao.add(new JLabel("Data (dd/MM/aaaa):"));
         painelDadosPrestacao.add(data);
         painelDadosPrestacao.add(new JLabel("ID do pet:"));
@@ -112,25 +109,23 @@ public class AdicionarServicoPrestado extends JPanel {
                 return;
             }
 
-            String idTexto = idServicoPrestado.getText().trim();
             String dataTexto = data.getText().trim();
             String idPetTexto = idPet.getText().trim();
             String valorTexto = valorCobrado.getText().trim();
 
-            if (idTexto.isEmpty() || dataTexto.isEmpty() || idPetTexto.isEmpty() || valorTexto.isEmpty()) {
+            if (dataTexto.isEmpty() || idPetTexto.isEmpty() || valorTexto.isEmpty()) {
                 JOptionPane.showMessageDialog(this, "Preencha todos os campos do serviço prestado.");
                 return;
             }
 
             try {
-                controller.adicionar(
-                        Integer.parseInt(idTexto),
+                int id = controller.adicionar(
                         FormatoUtils.converterData(dataTexto),
                         Integer.parseInt(idPetTexto),
                         idServicoSelecionado,
                         Double.parseDouble(valorTexto));
 
-                JOptionPane.showMessageDialog(this, "Serviço prestado cadastrado com sucesso.");
+                JOptionPane.showMessageDialog(this, "Serviço prestado cadastrado com sucesso. ID: " + id);
                 limparFormulario();
             } catch (NumberFormatException erro) {
                 JOptionPane.showMessageDialog(
@@ -153,7 +148,6 @@ public class AdicionarServicoPrestado extends JPanel {
     }
 
     private void limparFormulario() {
-        idServicoPrestado.setText("");
         data.setText("");
         idPet.setText("");
         valorCobrado.setText("");
