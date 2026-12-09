@@ -42,32 +42,29 @@ public class PetService {
         return false;
     }
 
-    public boolean adicionar(int idPet, String nomePet, Especie especie, String raca, LocalDate dataNascimento,
-            int idCliente, String nomeCliente, String telefoneCliente) {
-        return adicionarComNovoCliente(idPet, nomePet, especie, raca, dataNascimento,
-                idCliente, nomeCliente, telefoneCliente);
+    public Pet adicionar(String nomePet, Especie especie, String raca, LocalDate dataNascimento,
+            String nomeCliente, String telefoneCliente) {
+        return adicionarComNovoCliente(nomePet, especie, raca, dataNascimento, nomeCliente, telefoneCliente);
     }
 
-    public boolean adicionarAClienteExistente(int idPet, String nomePet, Especie especie, String raca,
+    public int adicionarAClienteExistente(String nomePet, Especie especie, String raca,
             LocalDate dataNascimento, int idCliente) {
         Cliente cliente = clienteRepository.buscarPorId(idCliente);
-        if (petRepository.buscarPorId(idPet) != null || cliente == null) {
-            return false;
+        if (cliente == null) {
+            throw new IllegalArgumentException("Cliente não encontrado. Confira o ID informado.");
         }
 
-        petRepository.adicionar(new Pet(idPet, nomePet, especie, raca, cliente, dataNascimento));
-        return true;
+        Pet pet = new Pet(0, nomePet, especie, raca, cliente, dataNascimento);
+        petRepository.adicionar(pet);
+        return pet.getId();
     }
 
-    public boolean adicionarComNovoCliente(int idPet, String nomePet, Especie especie, String raca,
-            LocalDate dataNascimento, int idCliente, String nomeCliente, String telefoneCliente) {
-        if (petRepository.buscarPorId(idPet) != null || clienteRepository.buscarPorId(idCliente) != null) {
-            return false;
-        }
-
-        Cliente cliente = new Cliente(idCliente, nomeCliente, telefoneCliente);
-        petRepository.adicionarComCliente(new Pet(idPet, nomePet, especie, raca, cliente, dataNascimento));
-        return true;
+    public Pet adicionarComNovoCliente(String nomePet, Especie especie, String raca,
+            LocalDate dataNascimento, String nomeCliente, String telefoneCliente) {
+        Cliente cliente = new Cliente(0, nomeCliente, telefoneCliente);
+        Pet pet = new Pet(0, nomePet, especie, raca, cliente, dataNascimento);
+        petRepository.adicionarComCliente(pet);
+        return pet;
     }
 
     public Pet buscar(int id) {
