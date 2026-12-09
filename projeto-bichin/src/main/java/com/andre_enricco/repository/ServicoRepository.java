@@ -1,117 +1,99 @@
 package com.andre_enricco.repository;
 
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.IOException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 
-import com.andre_enricco.model.Servico;
-import com.andre_enricco.model.ServicoInterno;
-import com.andre_enricco.model.ServicoExterno;
+import com.andre_enricco.model.*;
+import com.andre_enricco.repository.mysql.Conexao;
 
 public class ServicoRepository {
-    private ArrayList<Servico> servicos;
-    private String caminhoArquivo;
-
-    public ServicoRepository() {
-        this.servicos = new ArrayList<>();
-    }
-
     public Servico buscarPorId(int id) {
-        for (Servico servico : servicos) {
-            if (servico.getId() == id) {
-                return servico;
+        String sql = "SELECT id, descricao, valor, tipo, crmv, valor_terceirizado FROM servicos WHERE id = ?";
+        try (Connection conexao = Conexao.getConexao();
+                PreparedStatement comando = conexao.prepareStatement(sql)) {
+            comando.setInt(1, id);
+            try (ResultSet resultado = comando.executeQuery()) {
+                if (resultado.next()) {
+                    return lerServico(resultado);
+                }
             }
+        } catch (SQLException erro) {
+            throw new PersistenciaException("Erro ao buscar servico", erro);
         }
         return null;
     }
 
     public ArrayList<Servico> listar() {
-        return servicos;
-    }
-
-    public void adicionar(Servico servico) {
-        servicos.add(servico);
-        persistirAlteracao();
-    }
-
-    public void remover(Servico servico) {
-        if (servicos.remove(servico)) {
-            persistirAlteracao();
-        }
-    }
-
-    public void alterar(Servico servico) {
-        for (int i = 0; i < servicos.size(); i++) {
-            if (servicos.get(i).getId() == servico.getId()) {
-                servicos.set(i, servico);
-                persistirAlteracao();
-                return;
+        ArrayList<Servico> objetos = new ArrayList<>();
+        String sql = "SELECT id, descricao, valor, tipo, crmv, valor_terceirizado FROM servicos ORDER BY id";
+        try (Connection conexao = Conexao.getConexao();
+                PreparedStatement comando = conexao.prepareStatement(sql);
+                ResultSet resultado = comando.executeQuery()) {
+            while (resultado.next()) {
+                objetos.add(lerServico(resultado));
             }
+        } catch (SQLException erro) {
+            throw new PersistenciaException("Erro ao listar servicos", erro);
+        }
+        return objetos;
+    }
+
+    public void adicionar(Servico objeto) {
+        String sql = "INSERT INTO servicos (id, descricao, valor, tipo, crmv, valor_terceirizado) VALUES (?, ?, ?, ?, ?, ?)";
+        try (Connection conexao = Conexao.getConexao();
+                PreparedStatement comando = conexao.prepareStatement(sql)) {
+            comando.setInt(1, objeto.getId());
+            comando.setString(2, objeto.getDescricao());
+            comando.setDouble(3, objeto.getValor());
+            comando.setString(4, objeto instanceof ServicoInterno ? "INTERNO" : "EXTERNO");
+            comando.setString(5, objeto instanceof ServicoInterno ? ((ServicoInterno) objeto).getCrmv() : null);
+            comando.setDouble(6, objeto instanceof ServicoExterno ? ((ServicoExterno) objeto).getValorTerceirizado() : 0);
+            comando.executeUpdate();
+        } catch (SQLException erro) {
+            throw new PersistenciaException("Erro ao adicionar servico", erro);
         }
     }
 
-    public void carregarDados(String caminho) {
-        this.caminhoArquivo = caminho;
-        try (BufferedReader leitor = new BufferedReader(new FileReader(caminho))) {
-            String linha;
-            leitor.readLine();
-
-            while ((linha = leitor.readLine()) != null) {
-                String[] dados = linha.split(";", -1);
-
-                int id = Integer.parseInt(dados[0]);
-                String descricao = dados[1].trim();
-                double valor = Double.parseDouble(dados[2]);
-
-                String crmv = dados.length > 3 ? dados[3].trim() : "";
-                double valorTerceirizado = dados.length > 4 ? Double.parseDouble(dados[4]) : 0;
-
-                // Arquivos antigos nao possuem CRMV nem valor terceirizado.
-                if (crmv.isBlank()) {
-                    servicos.add(new ServicoExterno(id, descricao, valor, valorTerceirizado));
-                } else {
-                    servicos.add(new ServicoInterno(id, descricao, valor, crmv));
-                }
+    public void alterar(Servico objeto) {
+        String sql = "UPDATE servicos SET descricao = ?, valor = ?, tipo = ?, crmv = ?, valor_terceirizado = ? WHERE id = ?";
+        try (Connection conexao = Conexao.getConexao();
+                PreparedStatement comando = conexao.prepareStatement(sql)) {
+            comando.setString(1, objeto.getDescricao());
+            comando.setDouble(2, objeto.getValor());
+            comando.setString(3, objeto instanceof ServicoInterno ? "INTERNO" : "EXTERNO");
+            comando.setString(4, objeto instanceof ServicoInterno ? ((ServicoInterno) objeto).getCrmv() : null);
+            comando.setDouble(5, objeto instanceof ServicoExterno ? ((ServicoExterno) objeto).getValorTerceirizado() : 0);
+            comando.setInt(6, objeto.getId());
+            if (comando.executeUpdate() == 0) {
+                throw new IllegalArgumentException("Servico nao encontrado.");
             }
-        } catch (IOException e) {
-            System.out.println("Erro ao carregar serviços: " + e.getMessage());
+        } catch (SQLException erro) {
+            throw new PersistenciaException("Erro ao alterar servico", erro);
         }
     }
 
-    public void salvarDados(String caminho) {
-        try (BufferedWriter escritor = new BufferedWriter(new FileWriter(caminho))) {
-            escritor.write("id;descricao;valor;crmv;valorTerceirizado");
-            escritor.newLine();
-
-            for (Servico servico : servicos) {
-                String crmv = "";
-                double valorTerceirizado = 0;
-                if (servico instanceof ServicoInterno) {
-                    crmv = ((ServicoInterno) servico).getCrmv();
-                } else {
-                    valorTerceirizado = ((ServicoExterno) servico).getValorTerceirizado();
-                }
-                escritor.write(
-                    servico.getId() + ";" +
-                    servico.getDescricao() + ";" +
-                    servico.getValor() + ";" +
-                    crmv + ";" +
-                    valorTerceirizado
-                );
-                escritor.newLine();
+    public void remover(Servico objeto) {
+        String sql = "DELETE FROM servicos WHERE id = ?";
+        try (Connection conexao = Conexao.getConexao();
+                PreparedStatement comando = conexao.prepareStatement(sql)) {
+            comando.setInt(1, objeto.getId());
+            if (comando.executeUpdate() == 0) {
+                throw new IllegalArgumentException("Servico nao encontrado.");
             }
-        } catch (IOException e) {
-            System.out.println("Erro ao salvar serviços: " + e.getMessage());
+        } catch (SQLException erro) {
+            throw new PersistenciaException("Erro ao remover servico", erro);
         }
     }
 
-    private void persistirAlteracao() {
-        if (caminhoArquivo != null) {
-            salvarDados(caminhoArquivo);
+    private Servico lerServico(ResultSet resultado) throws SQLException {
+        if (resultado.getString("tipo").equals("INTERNO")) {
+            return new ServicoInterno(resultado.getInt("id"), resultado.getString("descricao"),
+                    resultado.getDouble("valor"), resultado.getString("crmv"));
         }
+        return new ServicoExterno(resultado.getInt("id"), resultado.getString("descricao"),
+                resultado.getDouble("valor"), resultado.getDouble("valor_terceirizado"));
     }
-
 }

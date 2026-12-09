@@ -7,6 +7,7 @@ import com.andre_enricco.controller.PetController;
 import com.andre_enricco.model.Especie;
 import com.andre_enricco.util.FormatoUtils;
 import com.andre_enricco.util.InputUtils;
+import com.andre_enricco.repository.PersistenciaException;
 import com.andre_enricco.util.OutputUtils;
 
 public class UiCmdPet {
@@ -136,27 +137,31 @@ public class UiCmdPet {
             System.out.println("6 - Voltar ao menu principal");
             opcao = InputUtils.lerInteiro("Escolha uma opcao: ");
 
-            switch (opcao) {
-                case 1:
-                    listar();
-                    break;
-                case 2:
-                    buscar();
-                    break;
-                case 3:
-                    adicionar();
-                    break;
-                case 4:
-                    alterar();
-                    break;
-                case 5:
-                    apagar();
-                    break;
-                case 6:
-                    System.out.println("Voltando ao menu principal.");
-                    break;
-                default:
-                    System.out.println("Opcao invalida. Digite um numero de 1 a 6.");
+            try {
+                switch (opcao) {
+                    case 1:
+                        listar();
+                        break;
+                    case 2:
+                        buscar();
+                        break;
+                    case 3:
+                        adicionar();
+                        break;
+                    case 4:
+                        alterar();
+                        break;
+                    case 5:
+                        apagar();
+                        break;
+                    case 6:
+                        System.out.println("Voltando ao menu principal.");
+                        break;
+                    default:
+                        System.out.println("Opcao invalida. Digite um numero de 1 a 6.");
+                }
+            } catch (PersistenciaException | IllegalArgumentException erro) {
+                System.out.println("Operacao nao realizada: " + erro.getMessage());
             }
         }
     }

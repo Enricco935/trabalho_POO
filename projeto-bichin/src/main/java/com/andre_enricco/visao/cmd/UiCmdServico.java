@@ -2,6 +2,7 @@ package com.andre_enricco.visao.cmd;
 
 import com.andre_enricco.controller.ServicoController;
 import com.andre_enricco.util.InputUtils;
+import com.andre_enricco.repository.PersistenciaException;
 
 public class UiCmdServico {
     private ServicoController controllerServico;
@@ -48,10 +49,16 @@ public class UiCmdServico {
         double valor = InputUtils.lerDouble("Digite o valor do servico: ");
 
         int tipo = InputUtils.lerInteiro("Qual o tipo do serviço: 1) Interno ou 2) Externo? ");
+        while (tipo != 1 && tipo != 2) {
+            tipo = InputUtils.lerInteiro("Tipo invalido. Informe 1 para Interno ou 2 para Externo: ");
+        }
         String responsavel = null;
         double valorTerceirizado = 0;
         if (tipo == 1) {
             responsavel = InputUtils.lerTexto("CRMV do responsável pelo serviço: ");
+            while (responsavel.isBlank()) {
+                responsavel = InputUtils.lerTexto("Informe o CRMV do responsavel: ");
+            }
         } else {
             valorTerceirizado = InputUtils.lerDouble("Valor do serviço terceirizado: ");
         }
@@ -98,27 +105,31 @@ public class UiCmdServico {
             System.out.println("6 - Voltar ao menu principal");
             opcao = InputUtils.lerInteiro("Escolha uma opcao: ");
 
-            switch (opcao) {
-                case 1:
-                    listar();
-                    break;
-                case 2:
-                    buscar();
-                    break;
-                case 3:
-                    adicionar();
-                    break;
-                case 4:
-                    alterar();
-                    break;
-                case 5:
-                    apagar();
-                    break;
-                case 6:
-                    System.out.println("Voltando ao menu principal.");
-                    break;
-                default:
-                    System.out.println("Opcao invalida. Digite um numero de 1 a 6.");
+            try {
+                switch (opcao) {
+                    case 1:
+                        listar();
+                        break;
+                    case 2:
+                        buscar();
+                        break;
+                    case 3:
+                        adicionar();
+                        break;
+                    case 4:
+                        alterar();
+                        break;
+                    case 5:
+                        apagar();
+                        break;
+                    case 6:
+                        System.out.println("Voltando ao menu principal.");
+                        break;
+                    default:
+                        System.out.println("Opcao invalida. Digite um numero de 1 a 6.");
+                }
+            } catch (PersistenciaException | IllegalArgumentException erro) {
+                System.out.println("Operacao nao realizada: " + erro.getMessage());
             }
         }
     }

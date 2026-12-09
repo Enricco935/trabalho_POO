@@ -29,28 +29,13 @@ public class PetService {
             return false;
         }
 
-        Cliente cliente = pet.getCliente();
-        servicoPrestadoRepository.removerPorPetId(id);
         petRepository.remover(pet);
-
-        if (cliente != null && !temPetsAssociados(cliente.getId())) {
-            clienteRepository.remover(cliente);
-        }
         return true;
     }
 
     public boolean temServicosPrestados(int idPet) {
         for (ServicoPrestado servico : servicoPrestadoRepository.listar()) {
             if (servico.getPet() != null && servico.getPet().getId() == idPet) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean temPetsAssociados(int idCliente) {
-        for (Pet pet : petRepository.listar()) {
-            if (pet.getCliente() != null && pet.getDonoId() == idCliente) {
                 return true;
             }
         }
@@ -81,8 +66,7 @@ public class PetService {
         }
 
         Cliente cliente = new Cliente(idCliente, nomeCliente, telefoneCliente);
-        clienteRepository.adicionar(cliente);
-        petRepository.adicionar(new Pet(idPet, nomePet, especie, raca, cliente, dataNascimento));
+        petRepository.adicionarComCliente(new Pet(idPet, nomePet, especie, raca, cliente, dataNascimento));
         return true;
     }
 

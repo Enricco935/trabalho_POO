@@ -54,7 +54,11 @@ public class InputUtils {
         while (true) {
             String entrada = lerTexto(mensagem).replace(',', '.');
             try {
-                return Double.parseDouble(entrada);
+                double valor = Double.parseDouble(entrada);
+                if (!Double.isFinite(valor)) {
+                    throw new NumberFormatException();
+                }
+                return valor;
             } catch (NumberFormatException e) {
                 System.out.println("Valor invalido. Digite um numero decimal.");
             }

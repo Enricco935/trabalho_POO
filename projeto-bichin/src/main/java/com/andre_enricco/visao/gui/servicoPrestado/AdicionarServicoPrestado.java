@@ -4,6 +4,8 @@ import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.time.format.DateTimeParseException;
 
+import com.andre_enricco.repository.PersistenciaException;
+
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -77,62 +79,70 @@ public class AdicionarServicoPrestado extends JPanel {
     }
 
     private void buscarServico() {
-        String idTexto = idServicoBusca.getText().trim();
-        if (idTexto.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Digite o ID do serviço.");
-            return;
-        }
-
         try {
-            int id = Integer.parseInt(idTexto);
-            var servico = controller.buscarServicoParaPrestacao(id);
+            String idTexto = idServicoBusca.getText().trim();
+            if (idTexto.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Digite o ID do serviço.");
+                return;
+            }
 
-            idServicoSelecionado = servico.getId();
-            descricaoServico.setText(servico.getDescricao());
-            valorCadastrado.setText(String.format("R$ %.2f", servico.valorFinalDoServico()));
-        } catch (NumberFormatException erro) {
-            limparServicoSelecionado();
-            JOptionPane.showMessageDialog(this, "Digite um ID de serviço válido.");
-        } catch (IllegalArgumentException erro) {
-            limparServicoSelecionado();
-            JOptionPane.showMessageDialog(this, erro.getMessage());
+            try {
+                int id = Integer.parseInt(idTexto);
+                var servico = controller.buscarServicoParaPrestacao(id);
+
+                idServicoSelecionado = servico.getId();
+                descricaoServico.setText(servico.getDescricao());
+                valorCadastrado.setText(String.format("R$ %.2f", servico.valorFinalDoServico()));
+            } catch (NumberFormatException erro) {
+                limparServicoSelecionado();
+                JOptionPane.showMessageDialog(this, "Digite um ID de serviço válido.");
+            } catch (IllegalArgumentException erro) {
+                limparServicoSelecionado();
+                JOptionPane.showMessageDialog(this, erro.getMessage());
+            }
+        } catch (PersistenciaException | IllegalArgumentException erro) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Operacao nao realizada: " + erro.getMessage());
         }
     }
 
     private void salvar() {
-        if (idServicoSelecionado == null) {
-            JOptionPane.showMessageDialog(this, "Busque um serviço antes de salvar.");
-            return;
-        }
-
-        String idTexto = idServicoPrestado.getText().trim();
-        String dataTexto = data.getText().trim();
-        String idPetTexto = idPet.getText().trim();
-        String valorTexto = valorCobrado.getText().trim();
-
-        if (idTexto.isEmpty() || dataTexto.isEmpty() || idPetTexto.isEmpty() || valorTexto.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Preencha todos os campos do serviço prestado.");
-            return;
-        }
-
         try {
-            controller.adicionar(
-                    Integer.parseInt(idTexto),
-                    FormatoUtils.converterData(dataTexto),
-                    Integer.parseInt(idPetTexto),
-                    idServicoSelecionado,
-                    Double.parseDouble(valorTexto));
+            if (idServicoSelecionado == null) {
+                JOptionPane.showMessageDialog(this, "Busque um serviço antes de salvar.");
+                return;
+            }
 
-            JOptionPane.showMessageDialog(this, "Serviço prestado cadastrado com sucesso.");
-            limparFormulario();
-        } catch (NumberFormatException erro) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "IDs precisam ser números e o valor cobrado deve usar ponto para decimais.");
-        } catch (DateTimeParseException erro) {
-            JOptionPane.showMessageDialog(this, "Use a data no formato dd/MM/aaaa.");
-        } catch (IllegalArgumentException erro) {
-            JOptionPane.showMessageDialog(this, erro.getMessage());
+            String idTexto = idServicoPrestado.getText().trim();
+            String dataTexto = data.getText().trim();
+            String idPetTexto = idPet.getText().trim();
+            String valorTexto = valorCobrado.getText().trim();
+
+            if (idTexto.isEmpty() || dataTexto.isEmpty() || idPetTexto.isEmpty() || valorTexto.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Preencha todos os campos do serviço prestado.");
+                return;
+            }
+
+            try {
+                controller.adicionar(
+                        Integer.parseInt(idTexto),
+                        FormatoUtils.converterData(dataTexto),
+                        Integer.parseInt(idPetTexto),
+                        idServicoSelecionado,
+                        Double.parseDouble(valorTexto));
+
+                JOptionPane.showMessageDialog(this, "Serviço prestado cadastrado com sucesso.");
+                limparFormulario();
+            } catch (NumberFormatException erro) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "IDs precisam ser números e o valor cobrado deve usar ponto para decimais.");
+            } catch (DateTimeParseException erro) {
+                JOptionPane.showMessageDialog(this, "Use a data no formato dd/MM/aaaa.");
+            } catch (IllegalArgumentException erro) {
+                JOptionPane.showMessageDialog(this, erro.getMessage());
+            }
+        } catch (PersistenciaException | IllegalArgumentException erro) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Operacao nao realizada: " + erro.getMessage());
         }
     }
 

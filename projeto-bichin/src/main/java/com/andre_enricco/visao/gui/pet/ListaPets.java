@@ -1,5 +1,7 @@
 package com.andre_enricco.visao.gui.pet;
 
+import com.andre_enricco.repository.PersistenciaException;
+
 import com.andre_enricco.controller.PetController;
 import com.andre_enricco.model.Pet;
 import com.andre_enricco.util.FormatoUtils;
@@ -26,16 +28,20 @@ public class ListaPets extends ModeloTabelaGenerica implements TelaAtualizavel {
 
     @Override
     public void atualizar() {
-        limparLinhas();
-        for (Pet pet : controller.listar()) {
-            adicionarLinha(new Object[] {
-                pet.getId(),
-                pet.getNome(),
-                pet.getEspecie(),
-                pet.getRaca(),
-                FormatoUtils.formatarData(pet.getNascimento()),
-                pet.getCliente() == null ? "" : pet.getCliente().getNome()
-            });
+        try {
+            limparLinhas();
+            for (Pet pet : controller.listar()) {
+                adicionarLinha(new Object[] {
+                    pet.getId(),
+                    pet.getNome(),
+                    pet.getEspecie(),
+                    pet.getRaca(),
+                    FormatoUtils.formatarData(pet.getNascimento()),
+                    pet.getCliente() == null ? "" : pet.getCliente().getNome()
+                });
+            }
+        } catch (PersistenciaException | IllegalArgumentException erro) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Operacao nao realizada: " + erro.getMessage());
         }
     }
 }

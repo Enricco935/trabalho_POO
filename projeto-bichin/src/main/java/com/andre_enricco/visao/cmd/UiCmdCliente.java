@@ -3,6 +3,7 @@ package com.andre_enricco.visao.cmd;
 import com.andre_enricco.controller.ClienteController;
 import com.andre_enricco.controller.ServicoPrestadoController;
 import com.andre_enricco.util.InputUtils;
+import com.andre_enricco.repository.PersistenciaException;
 
 public class UiCmdCliente {
     ClienteController controllerCliente;
@@ -69,24 +70,28 @@ public class UiCmdCliente {
             System.out.println("5 - Voltar ao menu principal");
             opcao = InputUtils.lerInteiro("Escolha uma opcao: ");
 
-            switch (opcao) {
-                case 1:
-                    listar();
-                    break;
-                case 2:
-                    buscar();
-                    break;
-                case 3:
-                    alterar();
-                    break;
-                case 4:
-                    apagar();
-                    break;
-                case 5:
-                    System.out.println("Voltando ao menu principal.");
-                    break;
-                default:
-                    System.out.println("Opcao invalida. Digite um numero de 1 a 5.");
+            try {
+                switch (opcao) {
+                    case 1:
+                        listar();
+                        break;
+                    case 2:
+                        buscar();
+                        break;
+                    case 3:
+                        alterar();
+                        break;
+                    case 4:
+                        apagar();
+                        break;
+                    case 5:
+                        System.out.println("Voltando ao menu principal.");
+                        break;
+                    default:
+                        System.out.println("Opcao invalida. Digite um numero de 1 a 5.");
+                }
+            } catch (PersistenciaException | IllegalArgumentException erro) {
+                System.out.println("Operacao nao realizada: " + erro.getMessage());
             }
         }
     }

@@ -2,6 +2,8 @@ package com.andre_enricco.visao.gui.servico;
 
 import java.awt.BorderLayout;
 
+import com.andre_enricco.repository.PersistenciaException;
+
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
@@ -40,8 +42,10 @@ public class BuscaServico extends JPanel {
                 tabela.adicionarLinha(new Object[] {
                     servico.getId(),
                     servico.getDescricao(),
-                    servico.getValor()
+                    servico.valorFinalDoServico()
                 });
+            } catch (PersistenciaException erro) {
+                javax.swing.JOptionPane.showMessageDialog(this, "Operacao nao realizada: " + erro.getMessage());
             } catch (NumberFormatException erro) {
                 JOptionPane.showMessageDialog(this, "Digite um ID válido.");
             }

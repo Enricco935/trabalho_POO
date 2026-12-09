@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 
+import com.andre_enricco.repository.PersistenciaException;
+
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
@@ -38,28 +40,32 @@ public class ServicosPorPeriodo extends JPanel {
     }
 
     private void buscar() {
-        tabela.limparLinhas();
-
         try {
-            LocalDate dataInicio = FormatoUtils.converterData(formulario.getValor(0));
-            LocalDate dataFim = FormatoUtils.converterData(formulario.getValor(1));
+            tabela.limparLinhas();
 
-            if (dataInicio.isAfter(dataFim)) {
-                JOptionPane.showMessageDialog(this, "A data inicial deve ser anterior à data final.");
-                return;
-            }
+            try {
+                LocalDate dataInicio = FormatoUtils.converterData(formulario.getValor(0));
+                LocalDate dataFim = FormatoUtils.converterData(formulario.getValor(1));
 
-            ArrayList<ServicoPrestado> servicos = controller.buscarPorPeriodo(dataInicio, dataFim);
-            if (servicos.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Nenhum serviço encontrado nesse período.");
-                return;
-            }
+                if (dataInicio.isAfter(dataFim)) {
+                    JOptionPane.showMessageDialog(this, "A data inicial deve ser anterior à data final.");
+                    return;
+                }
 
-            for (ServicoPrestado servico : servicos) {
-                adicionarLinha(servico);
+                ArrayList<ServicoPrestado> servicos = controller.buscarPorPeriodo(dataInicio, dataFim);
+                if (servicos.isEmpty()) {
+                    JOptionPane.showMessageDialog(this, "Nenhum serviço encontrado nesse período.");
+                    return;
+                }
+
+                for (ServicoPrestado servico : servicos) {
+                    adicionarLinha(servico);
+                }
+            } catch (DateTimeParseException erro) {
+                JOptionPane.showMessageDialog(this, "Use as datas no formato dd/MM/aaaa.");
             }
-        } catch (DateTimeParseException erro) {
-            JOptionPane.showMessageDialog(this, "Use as datas no formato dd/MM/aaaa.");
+        } catch (PersistenciaException | IllegalArgumentException erro) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Operacao nao realizada: " + erro.getMessage());
         }
     }
 

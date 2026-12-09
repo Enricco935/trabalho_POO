@@ -1,5 +1,7 @@
 package com.andre_enricco.visao.gui.pet;
 
+import com.andre_enricco.repository.PersistenciaException;
+
 import javax.swing.*;
 
 import com.andre_enricco.controller.PetController;
@@ -38,44 +40,52 @@ public class ExcluirPet extends JPanel {
 
     private void buscarPet() {
         try {
-            int id = Integer.parseInt(formularioBusca.getValor(0).trim());
-            Pet pet = controller.buscar(id);
+            try {
+                int id = Integer.parseInt(formularioBusca.getValor(0).trim());
+                Pet pet = controller.buscar(id);
 
-            if (pet == null) {
-                JOptionPane.showMessageDialog(this, "Pet não encontrado.");
-                return;
+                if (pet == null) {
+                    JOptionPane.showMessageDialog(this, "Pet não encontrado.");
+                    return;
+                }
+
+                idPetSelecionado = pet.getId();
+                formularioDados.setValor(0, pet.getNome());
+                formularioDados.setValor(1, pet.getEspecieDescricao());
+                formularioDados.setValor(2, pet.getRaca());
+                formularioDados.setValor(3, FormatoUtils.formatarData(pet.getNascimento()));
+                formularioDados.setValor(4,
+                        pet.getCliente() == null ? "" : pet.getCliente().getNome());
+
+            } catch (NumberFormatException erro) {
+                JOptionPane.showMessageDialog(this, "Digite um ID válido.");
             }
-
-            idPetSelecionado = pet.getId();
-            formularioDados.setValor(0, pet.getNome());
-            formularioDados.setValor(1, pet.getEspecieDescricao());
-            formularioDados.setValor(2, pet.getRaca());
-            formularioDados.setValor(3, FormatoUtils.formatarData(pet.getNascimento()));
-            formularioDados.setValor(4,
-                    pet.getCliente() == null ? "" : pet.getCliente().getNome());
-
-        } catch (NumberFormatException erro) {
-            JOptionPane.showMessageDialog(this, "Digite um ID válido.");
+        } catch (PersistenciaException | IllegalArgumentException erro) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Operacao nao realizada: " + erro.getMessage());
         }
     }
 
     private void excluirPet() {
-        int confirmacao = JOptionPane.showConfirmDialog(
-                this,
-                "A exclusão também removerá os serviços prestados deste pet e, se ele for o único do dono, o cliente. Continuar?",
-                "Confirmar exclusão",
-                JOptionPane.YES_NO_OPTION);
+        try {
+            int confirmacao = JOptionPane.showConfirmDialog(
+                    this,
+                    "A exclusão também removerá os serviços prestados deste pet e, se ele for o único do dono, o cliente. Continuar?",
+                    "Confirmar exclusão",
+                    JOptionPane.YES_NO_OPTION);
 
-        if (confirmacao != JOptionPane.YES_OPTION) {
-            return;
-        }
+            if (confirmacao != JOptionPane.YES_OPTION) {
+                return;
+            }
 
-        if (controller.remover(idPetSelecionado)) {
-            JOptionPane.showMessageDialog(this, "Pet excluído com sucesso.");
-            formularioBusca.limparCampos();
-            formularioDados.limparCampos();
-        } else {
-            JOptionPane.showMessageDialog(this, "Não foi possível excluir o pet.");
+            if (controller.remover(idPetSelecionado)) {
+                JOptionPane.showMessageDialog(this, "Pet excluído com sucesso.");
+                formularioBusca.limparCampos();
+                formularioDados.limparCampos();
+            } else {
+                JOptionPane.showMessageDialog(this, "Não foi possível excluir o pet.");
+            }
+        } catch (PersistenciaException | IllegalArgumentException erro) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Operacao nao realizada: " + erro.getMessage());
         }
     }
 }

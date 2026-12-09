@@ -2,6 +2,8 @@ package com.andre_enricco.visao.gui.servico;
 
 import java.awt.BorderLayout;
 
+import com.andre_enricco.repository.PersistenciaException;
+
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
@@ -29,32 +31,36 @@ public class AdicionarServicoInterno extends JPanel {
     }
 
     private void cadastrar() {
-        String idTexto = formulario.getValor(0).trim();
-        String descricao = formulario.getValor(1).trim();
-        String valorTexto = formulario.getValor(2).trim();
-        String crmv = formulario.getValor(3).trim();
-
-        if (idTexto.isEmpty() || descricao.isEmpty() || valorTexto.isEmpty() || crmv.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Preencha todos os campos.");
-            return;
-        }
-
         try {
-            int id = Integer.parseInt(idTexto);
-            double valor = Double.parseDouble(valorTexto);
+            String idTexto = formulario.getValor(0).trim();
+            String descricao = formulario.getValor(1).trim();
+            String valorTexto = formulario.getValor(2).trim();
+            String crmv = formulario.getValor(3).trim();
 
-            if (controller.buscar(id) != null) {
-                JOptionPane.showMessageDialog(this, "Já existe um serviço com esse ID.");
+            if (idTexto.isEmpty() || descricao.isEmpty() || valorTexto.isEmpty() || crmv.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Preencha todos os campos.");
                 return;
             }
 
-            controller.adicionarInterno(id, descricao, valor, crmv);
-            JOptionPane.showMessageDialog(this, "Serviço interno cadastrado com sucesso.");
-            formulario.limparCampos();
-        } catch (NumberFormatException erro) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Digite um ID inteiro e um valor válido usando ponto para decimais.");
+            try {
+                int id = Integer.parseInt(idTexto);
+                double valor = Double.parseDouble(valorTexto);
+
+                if (controller.buscar(id) != null) {
+                    JOptionPane.showMessageDialog(this, "Já existe um serviço com esse ID.");
+                    return;
+                }
+
+                controller.adicionarInterno(id, descricao, valor, crmv);
+                JOptionPane.showMessageDialog(this, "Serviço interno cadastrado com sucesso.");
+                formulario.limparCampos();
+            } catch (NumberFormatException erro) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Digite um ID inteiro e um valor válido usando ponto para decimais.");
+            }
+        } catch (PersistenciaException | IllegalArgumentException erro) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Operacao nao realizada: " + erro.getMessage());
         }
     }
 }

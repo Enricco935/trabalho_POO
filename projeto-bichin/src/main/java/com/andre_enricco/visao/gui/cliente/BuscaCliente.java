@@ -2,6 +2,8 @@ package com.andre_enricco.visao.gui.cliente;
 
 import java.awt.BorderLayout;
 
+import com.andre_enricco.repository.PersistenciaException;
+
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
@@ -42,6 +44,8 @@ public class BuscaCliente extends JPanel {
                     cliente.getTelefone()
                 });
 
+            } catch (PersistenciaException erro) {
+                javax.swing.JOptionPane.showMessageDialog(this, "Operacao nao realizada: " + erro.getMessage());
             } catch (NumberFormatException erro) {
                 JOptionPane.showMessageDialog(this, "Digite um ID válido.");
             }

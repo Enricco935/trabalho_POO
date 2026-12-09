@@ -1,102 +1,88 @@
 package com.andre_enricco.repository;
 
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.IOException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 
-import com.andre_enricco.model.Cliente;
+import com.andre_enricco.model.*;
+import com.andre_enricco.repository.mysql.Conexao;
 
 public class ClienteRepository {
-    private ArrayList<Cliente> clientes;
-    private String caminhoArquivo;
-
-    public ClienteRepository() {
-        this.clientes = new ArrayList<>();
-    }
-
     public Cliente buscarPorId(int id) {
-        for (Cliente cliente : clientes) {
-            if (cliente.getId() == id) {
-                return cliente;
+        String sql = "SELECT id, nome, telefone FROM clientes WHERE id = ?";
+        try (Connection conexao = Conexao.getConexao();
+                PreparedStatement comando = conexao.prepareStatement(sql)) {
+            comando.setInt(1, id);
+            try (ResultSet resultado = comando.executeQuery()) {
+                if (resultado.next()) {
+                    return lerCliente(resultado);
+                }
             }
+        } catch (SQLException erro) {
+            throw new PersistenciaException("Erro ao buscar cliente", erro);
         }
         return null;
     }
 
     public ArrayList<Cliente> listar() {
-        return clientes;
-    }
-
-    public void adicionar(Cliente cliente) {
-        clientes.add(cliente);
-        persistirAlteracao();
-    }
-
-    public void remover(Cliente cliente) {
-        if (clientes.remove(cliente)) {
-            persistirAlteracao();
-        }
-    }
-
-    public void alterar(Cliente cliente) {
-        for (Cliente clienteExistente : clientes) {
-            if (clienteExistente.getId() == cliente.getId()) {
-                clienteExistente.setNome(cliente.getNome());
-                clienteExistente.setTelefone(cliente.getTelefone());
-                persistirAlteracao();
-                return;
+        ArrayList<Cliente> objetos = new ArrayList<>();
+        String sql = "SELECT id, nome, telefone FROM clientes ORDER BY id";
+        try (Connection conexao = Conexao.getConexao();
+                PreparedStatement comando = conexao.prepareStatement(sql);
+                ResultSet resultado = comando.executeQuery()) {
+            while (resultado.next()) {
+                objetos.add(lerCliente(resultado));
             }
+        } catch (SQLException erro) {
+            throw new PersistenciaException("Erro ao listar clientes", erro);
+        }
+        return objetos;
+    }
+
+    public void adicionar(Cliente objeto) {
+        String sql = "INSERT INTO clientes (id, nome, telefone) VALUES (?, ?, ?)";
+        try (Connection conexao = Conexao.getConexao();
+                PreparedStatement comando = conexao.prepareStatement(sql)) {
+            comando.setInt(1, objeto.getId());
+            comando.setString(2, objeto.getNome());
+            comando.setString(3, objeto.getTelefone());
+            comando.executeUpdate();
+        } catch (SQLException erro) {
+            throw new PersistenciaException("Erro ao adicionar cliente", erro);
         }
     }
 
-    public void carregarDados(String caminho) {
-        this.caminhoArquivo = caminho;
-        try (BufferedReader leitor = new BufferedReader(new FileReader(caminho))) {
-
-            String linha;
-            leitor.readLine();
-
-            while ((linha = leitor.readLine()) != null) {
-                String[] dados = linha.split(";");
-
-                int id = Integer.parseInt(dados[0]);
-                String nome = dados[1];
-                String telefone = dados[2];
-
-                clientes.add(new Cliente(id, nome, telefone));
+    public void alterar(Cliente objeto) {
+        String sql = "UPDATE clientes SET nome = ?, telefone = ? WHERE id = ?";
+        try (Connection conexao = Conexao.getConexao();
+                PreparedStatement comando = conexao.prepareStatement(sql)) {
+            comando.setString(1, objeto.getNome());
+            comando.setString(2, objeto.getTelefone());
+            comando.setInt(3, objeto.getId());
+            if (comando.executeUpdate() == 0) {
+                throw new IllegalArgumentException("Cliente nao encontrado.");
             }
-
-        } catch (IOException e) {
-            System.out.println("Erro ao carregar clientes: " + e.getMessage());
+        } catch (SQLException erro) {
+            throw new PersistenciaException("Erro ao alterar cliente", erro);
         }
     }
 
-    public void salvarDados(String caminho) {
-        try (BufferedWriter escritor = new BufferedWriter(new FileWriter(caminho))) {
-
-            escritor.write("id;nome;telefone");
-            escritor.newLine();
-
-            for (Cliente cliente : clientes) {
-                escritor.write(
-                    cliente.getId() + ";" +
-                    cliente.getNome() + ";" +
-                    cliente.getTelefone()
-                );
-                escritor.newLine();
+    public void remover(Cliente objeto) {
+        String sql = "DELETE FROM clientes WHERE id = ?";
+        try (Connection conexao = Conexao.getConexao();
+                PreparedStatement comando = conexao.prepareStatement(sql)) {
+            comando.setInt(1, objeto.getId());
+            if (comando.executeUpdate() == 0) {
+                throw new IllegalArgumentException("Cliente nao encontrado.");
             }
-
-        } catch (IOException e) {
-            System.out.println("Erro ao salvar clientes: " + e.getMessage());
+        } catch (SQLException erro) {
+            throw new PersistenciaException("Erro ao remover cliente", erro);
         }
     }
 
-    private void persistirAlteracao() {
-        if (caminhoArquivo != null) {
-            salvarDados(caminhoArquivo);
-        }
+    private Cliente lerCliente(ResultSet resultado) throws SQLException {
+        return new Cliente(resultado.getInt("id"), resultado.getString("nome"), resultado.getString("telefone"));
     }
 }

@@ -1,113 +1,90 @@
 package com.andre_enricco.repository;
 
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.IOException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 
-import com.andre_enricco.model.Cliente;
-import com.andre_enricco.model.Pet;
-import com.andre_enricco.model.Servico;
-import com.andre_enricco.model.ServicoPrestado;
+import com.andre_enricco.model.*;
+import com.andre_enricco.repository.mysql.Conexao;
 
 public class ServicoPrestadoRepository {
-    private ArrayList<ServicoPrestado> servicosPrestados;
-    private String caminhoArquivo;
-
-    public ServicoPrestadoRepository() {
-        this.servicosPrestados = new ArrayList<>();
-    }
-
     public ServicoPrestado buscarPorId(int id) {
-        for (ServicoPrestado servicoPrestado : servicosPrestados) {
-            if (servicoPrestado.getId() == id) {
-                return servicoPrestado;
+        String sql = "SELECT id, id_servico, data, valor_cobrado, id_pet FROM servicos_prestados WHERE id = ?";
+        try (Connection conexao = Conexao.getConexao();
+                PreparedStatement comando = conexao.prepareStatement(sql)) {
+            comando.setInt(1, id);
+            try (ResultSet resultado = comando.executeQuery()) {
+                if (resultado.next()) return lerServicoPrestado(resultado);
             }
+        } catch (SQLException erro) {
+            throw new PersistenciaException("Erro ao buscar servico prestado", erro);
         }
         return null;
     }
 
     public ArrayList<ServicoPrestado> listar() {
-        return servicosPrestados;
+        ArrayList<ServicoPrestado> servicos = new ArrayList<>();
+        String sql = "SELECT id, id_servico, data, valor_cobrado, id_pet FROM servicos_prestados ORDER BY id";
+        try (Connection conexao = Conexao.getConexao();
+                PreparedStatement comando = conexao.prepareStatement(sql);
+                ResultSet resultado = comando.executeQuery()) {
+            while (resultado.next()) servicos.add(lerServicoPrestado(resultado));
+        } catch (SQLException erro) {
+            throw new PersistenciaException("Erro ao listar servicos prestados", erro);
+        }
+        return servicos;
     }
 
-    public void adicionar(ServicoPrestado servicoPrestado) {
-        servicosPrestados.add(servicoPrestado);
-        persistirAlteracao();
+    public void adicionar(ServicoPrestado servico) {
+        String sql = "INSERT INTO servicos_prestados (id, id_servico, data, valor_cobrado, id_pet) VALUES (?, ?, ?, ?, ?)";
+        try (Connection conexao = Conexao.getConexao();
+                PreparedStatement comando = conexao.prepareStatement(sql)) {
+            comando.setInt(1, servico.getId());
+            comando.setInt(2, servico.getServico().getId());
+            comando.setDate(3, java.sql.Date.valueOf(servico.getData()));
+            comando.setDouble(4, servico.getValorCobrado());
+            comando.setInt(5, servico.getPet().getId());
+            comando.executeUpdate();
+        } catch (SQLException erro) {
+            throw new PersistenciaException("Erro ao adicionar servico prestado", erro);
+        }
     }
 
-    public void remover(ServicoPrestado servicoPrestado) {
-        if (servicosPrestados.remove(servicoPrestado)) {
-            persistirAlteracao();
+    public void remover(ServicoPrestado servico) {
+        String sql = "DELETE FROM servicos_prestados WHERE id = ?";
+        try (Connection conexao = Conexao.getConexao();
+                PreparedStatement comando = conexao.prepareStatement(sql)) {
+            comando.setInt(1, servico.getId());
+            if (comando.executeUpdate() == 0) throw new IllegalArgumentException("Servico prestado nao encontrado.");
+        } catch (SQLException erro) {
+            throw new PersistenciaException("Erro ao remover servico prestado", erro);
         }
     }
 
     public void removerPorPetId(int idPet) {
-        boolean houveRemocao = servicosPrestados.removeIf(servicoPrestado -> servicoPrestado.getPet() != null
-                && servicoPrestado.getPet().getId() == idPet);
-        if (houveRemocao) {
-            persistirAlteracao();
+        String sql = "DELETE FROM servicos_prestados WHERE id_pet = ?";
+        try (Connection conexao = Conexao.getConexao();
+                PreparedStatement comando = conexao.prepareStatement(sql)) {
+            comando.setInt(1, idPet);
+            comando.executeUpdate();
+        } catch (SQLException erro) {
+            throw new PersistenciaException("Erro ao remover prestacoes do pet", erro);
         }
     }
 
-    public void carregarDados(String caminho, ServicoRepository servicoRepository, PetRepository petRepository) {
-        this.caminhoArquivo = caminho;
-        try (BufferedReader leitor = new BufferedReader(new FileReader(caminho))) {
-            String linha;
-            leitor.readLine();
-
-            while ((linha = leitor.readLine()) != null) {
-                String[] dados = linha.split(";");
-
-                int id = Integer.parseInt(dados[0].trim());
-                int idServico = Integer.parseInt(dados[1].trim());
-                LocalDate data = LocalDate.parse(dados[2].trim());
-                double valorCobrado = Double.parseDouble(dados[3].trim());
-                int idPet = Integer.parseInt(dados[4].trim());
-                Servico servico = servicoRepository.buscarPorId(idServico);
-                Pet pet = petRepository.buscarPorId(idPet);
-
-                if (servico != null && pet != null) {
-                    servicosPrestados.add(new ServicoPrestado(id, servico, data, valorCobrado, pet));
-                }
-            }
-        } catch (IOException e) {
-            System.out.println("Erro ao carregar serviços prestados: " + e.getMessage());
-        }
-    }
-
-    public void salvarDados(String caminho) {
-        try (BufferedWriter escritor = new BufferedWriter(new FileWriter(caminho))) {
-            escritor.write("id;id_servico;data;valor_cobrado;id_pet");
-            escritor.newLine();
-
-            for (ServicoPrestado servicoPrestado : servicosPrestados) {
-                escritor.write(
-                    servicoPrestado.getId() + ";" +
-                    servicoPrestado.getServico().getId() + ";" +
-                    servicoPrestado.getData() + ";" +
-                    servicoPrestado.getValorCobrado() + ";" +
-                    servicoPrestado.getPet().getId()
-                );
-                escritor.newLine();
-            }
-        } catch (IOException e) {
-            System.out.println("Erro ao salvar serviços prestados: " + e.getMessage());
-        }
-    }
-
-    private void persistirAlteracao() {
-        if (caminhoArquivo != null) {
-            salvarDados(caminhoArquivo);
-        }
+    private ServicoPrestado lerServicoPrestado(ResultSet resultado) throws SQLException {
+        Servico servico = new ServicoRepository().buscarPorId(resultado.getInt("id_servico"));
+        Pet pet = new PetRepository().buscarPorId(resultado.getInt("id_pet"));
+        return new ServicoPrestado(resultado.getInt("id"), servico,
+                resultado.getDate("data").toLocalDate(), resultado.getDouble("valor_cobrado"), pet);
     }
 
     public ArrayList<ServicoPrestado> buscarPorPeriodo(LocalDate dataInicio, LocalDate dataFim) {
         ArrayList<ServicoPrestado> servicosNoPeriodo = new ArrayList<>();
-        for (ServicoPrestado servicoPrestado : servicosPrestados) {
+        for (ServicoPrestado servicoPrestado : listar()) {
             if (!servicoPrestado.getData().isBefore(dataInicio) && !servicoPrestado.getData().isAfter(dataFim)) {
                 servicosNoPeriodo.add(servicoPrestado);
             }
@@ -117,7 +94,7 @@ public class ServicoPrestadoRepository {
 
     public ArrayList<Pet> buscarBichosPorNomeDono(String nomeDono) {
         ArrayList<Pet> bichosDoDono = new ArrayList<>();
-        for (ServicoPrestado servicoPrestado : servicosPrestados) {
+        for (ServicoPrestado servicoPrestado : listar()) {
             if (servicoPrestado.getNomeDonoDoPet().equalsIgnoreCase(nomeDono)) {
                 bichosDoDono.add(servicoPrestado.getPet());
             }
@@ -127,7 +104,7 @@ public class ServicoPrestadoRepository {
 
     public ArrayList<ServicoPrestado> buscarPorCliente(Cliente cliente) {
         ArrayList<ServicoPrestado> servicosDoCliente = new ArrayList<>();
-        for (ServicoPrestado servicoPrestado : servicosPrestados) {
+        for (ServicoPrestado servicoPrestado : listar()) {
             if (servicoPrestado.getDonoDoPet().equals(cliente)) {
                 servicosDoCliente.add(servicoPrestado);
             }
@@ -137,7 +114,7 @@ public class ServicoPrestadoRepository {
 
     public double maiorValorPorCliente(Cliente cliente) {
         double maiorValor = 0.0;
-        for (ServicoPrestado servicoPrestado : servicosPrestados) {
+        for (ServicoPrestado servicoPrestado : listar()) {
             if (servicoPrestado.getDonoDoPet().equals(cliente)) {
                 if (servicoPrestado.getValorCobrado() > maiorValor) {
                     maiorValor = servicoPrestado.getValorCobrado();

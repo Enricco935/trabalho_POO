@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
 
+import com.andre_enricco.repository.PersistenciaException;
+
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
@@ -37,34 +39,38 @@ public class AnimaisDoDono extends JPanel {
     }
 
     private void buscar() {
-        tabela.limparLinhas();
-        String nomeDono = formulario.getValor(0).trim();
+        try {
+            tabela.limparLinhas();
+            String nomeDono = formulario.getValor(0).trim();
 
-        if (nomeDono.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Digite o nome do dono.");
-            return;
-        }
-
-        ArrayList<Pet> pets = controller.buscarBichosPorNomeDono(nomeDono);
-        if (pets.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Nenhum animal encontrado para esse dono.");
-            return;
-        }
-
-        Set<Integer> idsJaExibidos = new HashSet<>();
-        for (Pet pet : pets) {
-            if (!idsJaExibidos.add(pet.getId())) {
-                continue;
+            if (nomeDono.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Digite o nome do dono.");
+                return;
             }
 
-            tabela.adicionarLinha(new Object[] {
-                pet.getId(),
-                pet.getNome(),
-                pet.getEspecie(),
-                pet.getRaca(),
-                FormatoUtils.formatarData(pet.getNascimento()),
-                pet.getCliente() == null ? "" : pet.getCliente().getNome()
-            });
+            ArrayList<Pet> pets = controller.buscarBichosPorNomeDono(nomeDono);
+            if (pets.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Nenhum animal encontrado para esse dono.");
+                return;
+            }
+
+            Set<Integer> idsJaExibidos = new HashSet<>();
+            for (Pet pet : pets) {
+                if (!idsJaExibidos.add(pet.getId())) {
+                    continue;
+                }
+
+                tabela.adicionarLinha(new Object[] {
+                    pet.getId(),
+                    pet.getNome(),
+                    pet.getEspecie(),
+                    pet.getRaca(),
+                    FormatoUtils.formatarData(pet.getNascimento()),
+                    pet.getCliente() == null ? "" : pet.getCliente().getNome()
+                });
+            }
+        } catch (PersistenciaException | IllegalArgumentException erro) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Operacao nao realizada: " + erro.getMessage());
         }
     }
 }

@@ -1,0 +1,4 @@
+# Copie para banco.properties na pasta do pom.xml e configure apenas a copia.
+db.url=jdbc:mysql://localhost:3306/petshop_bichin?connectTimeout=5000&socketTimeout=10000
+db.usuario=root
+db.senha=

@@ -1,119 +1,168 @@
 package com.andre_enricco.repository;
 
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.IOException;
-import java.time.LocalDate;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 
-import com.andre_enricco.model.Cliente;
-import com.andre_enricco.model.Especie;
-import com.andre_enricco.model.Pet;
+import com.andre_enricco.model.*;
+import com.andre_enricco.repository.mysql.Conexao;
 
 public class PetRepository {
-    private ArrayList<Pet> pets;
-    private String caminhoArquivo;
-
-    public PetRepository() {
-        this.pets = new ArrayList<>();
-    }
-
     public Pet buscarPorId(int id) {
-        for (Pet pet : pets) {
-            if (pet.getId() == id) {
-                return pet;
+        String sql = "SELECT p.id, p.nome, p.especie, p.raca, p.id_cliente, p.nascimento, c.nome AS nome_cliente, c.telefone FROM pets p JOIN clientes c ON c.id = p.id_cliente WHERE p.id = ?";
+        try (Connection conexao = Conexao.getConexao();
+                PreparedStatement comando = conexao.prepareStatement(sql)) {
+            comando.setInt(1, id);
+            try (ResultSet resultado = comando.executeQuery()) {
+                if (resultado.next()) {
+                    return lerPet(resultado);
+                }
             }
-        }
-        return null;
-    }
-
-    public Pet buscarPorClienteId(int idCliente) {
-        for (Pet pet : pets) {
-            if (pet.getCliente() != null && pet.getCliente().getId() == idCliente) {
-                return pet;
-            }
+        } catch (SQLException erro) {
+            throw new PersistenciaException("Erro ao buscar pet", erro);
         }
         return null;
     }
 
     public ArrayList<Pet> listar() {
-        return pets;
-    }
-
-    public void adicionar(Pet pet) {
-        pets.add(pet);
-        persistirAlteracao();
-    }
-
-    public void remover(Pet pet) {
-        if (pets.remove(pet)) {
-            persistirAlteracao();
-        }
-    }
-
-    public void alterar(Pet pet) {
-        for (int i = 0; i < pets.size(); i++) {
-            if (pets.get(i).getId() == pet.getId()) {
-                pets.set(i, pet);
-                persistirAlteracao();
-                return;
+        ArrayList<Pet> objetos = new ArrayList<>();
+        String sql = "SELECT p.id, p.nome, p.especie, p.raca, p.id_cliente, p.nascimento, c.nome AS nome_cliente, c.telefone FROM pets p JOIN clientes c ON c.id = p.id_cliente ORDER BY p.id";
+        try (Connection conexao = Conexao.getConexao();
+                PreparedStatement comando = conexao.prepareStatement(sql);
+                ResultSet resultado = comando.executeQuery()) {
+            while (resultado.next()) {
+                objetos.add(lerPet(resultado));
             }
+        } catch (SQLException erro) {
+            throw new PersistenciaException("Erro ao listar pets", erro);
+        }
+        return objetos;
+    }
+
+    public void adicionar(Pet objeto) {
+        validarPet(objeto);
+        String sql = "INSERT INTO pets (id, nome, especie, raca, id_cliente, nascimento) VALUES (?, ?, ?, ?, ?, ?)";
+        try (Connection conexao = Conexao.getConexao();
+                PreparedStatement comando = conexao.prepareStatement(sql)) {
+            comando.setInt(1, objeto.getId());
+            comando.setString(2, objeto.getNome());
+            comando.setString(3, objeto.getEspecie().name());
+            comando.setString(4, objeto.getRaca());
+            comando.setInt(5, objeto.getCliente().getId());
+            comando.setDate(6, java.sql.Date.valueOf(objeto.getNascimento()));
+            comando.executeUpdate();
+        } catch (SQLException erro) {
+            throw new PersistenciaException("Erro ao adicionar pet", erro);
         }
     }
 
-    public void carregarDados(String caminho, ClienteRepository clienteRepository) {
-        this.caminhoArquivo = caminho;
-        try (BufferedReader leitor = new BufferedReader(new FileReader(caminho))) {
-            String linha;
-            leitor.readLine();
+    public void alterar(Pet objeto) {
+        validarPet(objeto);
+        String sql = "UPDATE pets SET nome = ?, especie = ?, raca = ?, id_cliente = ?, nascimento = ? WHERE id = ?";
+        try (Connection conexao = Conexao.getConexao();
+                PreparedStatement comando = conexao.prepareStatement(sql)) {
+            comando.setString(1, objeto.getNome());
+            comando.setString(2, objeto.getEspecie().name());
+            comando.setString(3, objeto.getRaca());
+            comando.setInt(4, objeto.getCliente().getId());
+            comando.setDate(5, java.sql.Date.valueOf(objeto.getNascimento()));
+            comando.setInt(6, objeto.getId());
+            if (comando.executeUpdate() == 0) {
+                throw new IllegalArgumentException("Pet nao encontrado.");
+            }
+        } catch (SQLException erro) {
+            throw new PersistenciaException("Erro ao alterar pet", erro);
+        }
+    }
 
-            while ((linha = leitor.readLine()) != null) {
-                String[] dados = linha.split(";");
+    public void adicionarComCliente(Pet pet) {
+        validarPet(pet);
+        String sqlCliente = "INSERT INTO clientes (id, nome, telefone) VALUES (?, ?, ?)";
+        String sqlPet = "INSERT INTO pets (id, nome, especie, raca, id_cliente, nascimento) VALUES (?, ?, ?, ?, ?, ?)";
+        try (Connection conexao = Conexao.getConexao()) {
+            conexao.setAutoCommit(false);
+            try (PreparedStatement cliente = conexao.prepareStatement(sqlCliente);
+                    PreparedStatement animal = conexao.prepareStatement(sqlPet)) {
+                cliente.setInt(1, pet.getCliente().getId());
+                cliente.setString(2, pet.getCliente().getNome());
+                cliente.setString(3, pet.getCliente().getTelefone());
+                cliente.executeUpdate();
+                animal.setInt(1, pet.getId());
+                animal.setString(2, pet.getNome());
+                animal.setString(3, pet.getEspecie().name());
+                animal.setString(4, pet.getRaca());
+                animal.setInt(5, pet.getCliente().getId());
+                animal.setDate(6, java.sql.Date.valueOf(pet.getNascimento()));
+                animal.executeUpdate();
+                conexao.commit();
+            } catch (SQLException | RuntimeException erro) {
+                try { conexao.rollback(); } catch (SQLException falha) { erro.addSuppressed(falha); }
+                throw erro;
+            }
+        } catch (SQLException erro) {
+            throw new PersistenciaException("Erro ao adicionar cliente e pet", erro);
+        }
+    }
 
-                int id = Integer.parseInt(dados[0]);
-                String nome = dados[1].trim();
-                Especie especie = Especie.valueOf(dados[2].trim());
-                String raca = dados[3].trim();
-                int idCliente = Integer.parseInt(dados[4]);
-                LocalDate nascimento = LocalDate.parse(dados[5].trim());
-                Cliente cliente = clienteRepository.buscarPorId(idCliente);
-
-                if (cliente != null) {
-                    pets.add(new Pet(id, nome, especie, raca, cliente, nascimento));
+    public void remover(Pet objeto) {
+        // O MySQL remove as prestacoes por CASCADE. O dono so sai se nao tiver outro pet.
+        try (Connection conexao = Conexao.getConexao()) {
+            conexao.setAutoCommit(false);
+            try (PreparedStatement busca = conexao.prepareStatement("SELECT id_cliente FROM pets WHERE id = ? FOR UPDATE");
+                    PreparedStatement pet = conexao.prepareStatement("DELETE FROM pets WHERE id = ?");
+                    PreparedStatement cliente = conexao.prepareStatement(
+                            "DELETE FROM clientes WHERE id = ? AND NOT EXISTS (SELECT 1 FROM pets WHERE id_cliente = ?)")) {
+                busca.setInt(1, objeto.getId());
+                int idCliente;
+                try (ResultSet resultado = busca.executeQuery()) {
+                    if (!resultado.next()) {
+                        throw new IllegalArgumentException("Pet nao encontrado.");
+                    }
+                    idCliente = resultado.getInt("id_cliente");
                 }
+                pet.setInt(1, objeto.getId());
+                pet.executeUpdate();
+                cliente.setInt(1, idCliente);
+                cliente.setInt(2, idCliente);
+                cliente.executeUpdate();
+                conexao.commit();
+            } catch (SQLException | RuntimeException erro) {
+                try { conexao.rollback(); } catch (SQLException falha) { erro.addSuppressed(falha); }
+                throw erro;
             }
-        } catch (IOException e) {
-            System.out.println("Erro ao carregar animais: " + e.getMessage());
+        } catch (SQLException erro) {
+            throw new PersistenciaException("Erro ao remover pet e seus vinculos", erro);
         }
     }
 
-    public void salvarDados(String caminho) {
-        try (BufferedWriter escritor = new BufferedWriter(new FileWriter(caminho))) {
-            escritor.write("id;nome;especie;raca;id_cliente;nascimento");
-            escritor.newLine();
-
-            for (Pet pet : pets) {
-                escritor.write(
-                    pet.getId() + ";" +
-                    pet.getNome() + ";" +
-                    pet.getEspecie().name() + ";" +
-                    pet.getRaca() + ";" +
-                    pet.getCliente().getId() + ";" +
-                    pet.getNascimento()
-                );
-                escritor.newLine();
+    public Pet buscarPorClienteId(int idCliente) {
+        String sql = "SELECT p.id, p.nome, p.especie, p.raca, p.id_cliente, p.nascimento, c.nome AS nome_cliente, c.telefone "
+                + "FROM pets p JOIN clientes c ON c.id = p.id_cliente WHERE p.id_cliente = ? ORDER BY p.id LIMIT 1";
+        try (Connection conexao = Conexao.getConexao();
+                PreparedStatement comando = conexao.prepareStatement(sql)) {
+            comando.setInt(1, idCliente);
+            try (ResultSet resultado = comando.executeQuery()) {
+                if (resultado.next()) return lerPet(resultado);
             }
-        } catch (IOException e) {
-            System.out.println("Erro ao salvar animais: " + e.getMessage());
+        } catch (SQLException erro) {
+            throw new PersistenciaException("Erro ao buscar pet do cliente", erro);
         }
+        return null;
     }
 
-    private void persistirAlteracao() {
-        if (caminhoArquivo != null) {
-            salvarDados(caminhoArquivo);
-        }
+    private Pet lerPet(ResultSet resultado) throws SQLException {
+        Cliente cliente = new Cliente(resultado.getInt("id_cliente"), resultado.getString("nome_cliente"),
+                resultado.getString("telefone"));
+        return new Pet(resultado.getInt("id"), resultado.getString("nome"),
+                Especie.valueOf(resultado.getString("especie")), resultado.getString("raca"),
+                cliente, resultado.getDate("nascimento").toLocalDate());
     }
 
+    private void validarPet(Pet pet) {
+        if (pet == null || pet.getCliente() == null || pet.getEspecie() == null || pet.getNascimento() == null) {
+            throw new IllegalArgumentException("Informe cliente, especie e nascimento validos para o pet.");
+        }
+    }
 }

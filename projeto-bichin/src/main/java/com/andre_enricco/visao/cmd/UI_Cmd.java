@@ -1,6 +1,7 @@
 package com.andre_enricco.visao.cmd;
 
 import com.andre_enricco.util.InputUtils;
+import com.andre_enricco.repository.PersistenciaException;
 
 public class UI_Cmd {
 
@@ -31,23 +32,27 @@ public class UI_Cmd {
             System.out.println("5 - Sair");
             opcao = InputUtils.lerInteiro("Escolha uma opcao: ");
 
-            switch (opcao) {
-                case 1:
-                    uiCmdCliente.iniciar();
-                    break;
-                case 2:
-                    uiCmdPet.iniciar();
-                    break;
-                case 3:
-                    uiCmdServico.iniciar();
-                    break;
-                case 4:
-                    uiCmdServicoPrestado.iniciar();
-                    break;
-                case 5:
-                    break;
-                default:
-                    System.out.println("Opcao invalida. Digite um numero de 1 a 5.");
+            try {
+                switch (opcao) {
+                    case 1:
+                        uiCmdCliente.iniciar();
+                        break;
+                    case 2:
+                        uiCmdPet.iniciar();
+                        break;
+                    case 3:
+                        uiCmdServico.iniciar();
+                        break;
+                    case 4:
+                        uiCmdServicoPrestado.iniciar();
+                        break;
+                    case 5:
+                        break;
+                    default:
+                        System.out.println("Opcao invalida. Digite um numero de 1 a 5.");
+                }
+            } catch (PersistenciaException | IllegalArgumentException erro) {
+                System.out.println("Operacao nao realizada: " + erro.getMessage());
             }
         }
     }
