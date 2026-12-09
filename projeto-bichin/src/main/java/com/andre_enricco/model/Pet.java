@@ -1,6 +1,7 @@
 package com.andre_enricco.model;
 
 import java.time.LocalDate;
+import java.time.Period;
 
 public class Pet {
     private int id;
@@ -62,6 +63,11 @@ public class Pet {
     public void setNascimento(LocalDate nascimento) {
         this.nascimento = nascimento;
     }
+    // Idade do pet em anos completos, calculada a partir da data de nascimento
+    public int getIdade() {
+        return Period.between(nascimento, LocalDate.now()).getYears();
+    }
+
     public int getDonoId(){
         return cliente.getId();
     }

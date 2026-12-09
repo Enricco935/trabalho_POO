@@ -19,6 +19,7 @@ public class ListaPets extends ModeloTabelaGenerica implements TelaAtualizavel {
             "Espécie",
             "Raça",
             "Nascimento",
+            "Idade",
             "Dono"
         });
 
@@ -37,6 +38,7 @@ public class ListaPets extends ModeloTabelaGenerica implements TelaAtualizavel {
                     pet.getEspecie(),
                     pet.getRaca(),
                     FormatoUtils.formatarData(pet.getNascimento()),
+                    pet.getIdade(),
                     pet.getCliente() == null ? "" : pet.getCliente().getNome()
                 });
             }

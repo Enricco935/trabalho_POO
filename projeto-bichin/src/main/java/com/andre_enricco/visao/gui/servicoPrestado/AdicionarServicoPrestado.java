@@ -6,7 +6,6 @@ import java.time.format.DateTimeParseException;
 
 import com.andre_enricco.repository.PersistenciaException;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;

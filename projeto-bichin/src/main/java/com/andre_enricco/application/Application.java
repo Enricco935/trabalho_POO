@@ -38,6 +38,7 @@ public class Application {
             System.out.println("Confira banco.properties e execute sql/criar_banco.sql no Workbench.");
             return;
         }
+        
 
         /*
         * ========================================
