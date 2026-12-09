@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 
 import com.andre_enricco.model.*;
@@ -42,16 +43,19 @@ public class ServicoRepository {
     }
 
     public void adicionar(Servico objeto) {
-        String sql = "INSERT INTO servicos (id, descricao, valor, tipo, crmv, valor_terceirizado) VALUES (?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO servicos (descricao, valor, tipo, crmv, valor_terceirizado) VALUES (?, ?, ?, ?, ?)";
         try (Connection conexao = Conexao.getConexao();
-                PreparedStatement comando = conexao.prepareStatement(sql)) {
-            comando.setInt(1, objeto.getId());
-            comando.setString(2, objeto.getDescricao());
-            comando.setDouble(3, objeto.getValor());
-            comando.setString(4, objeto instanceof ServicoInterno ? "INTERNO" : "EXTERNO");
-            comando.setString(5, objeto instanceof ServicoInterno ? ((ServicoInterno) objeto).getCrmv() : null);
-            comando.setDouble(6, objeto instanceof ServicoExterno ? ((ServicoExterno) objeto).getValorTerceirizado() : 0);
+                PreparedStatement comando = conexao.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            comando.setString(1, objeto.getDescricao());
+            comando.setDouble(2, objeto.getValor());
+            comando.setString(3, objeto instanceof ServicoInterno ? "INTERNO" : "EXTERNO");
+            comando.setString(4, objeto instanceof ServicoInterno ? ((ServicoInterno) objeto).getCrmv() : null);
+            comando.setDouble(5, objeto instanceof ServicoExterno ? ((ServicoExterno) objeto).getValorTerceirizado() : 0);
             comando.executeUpdate();
+            try (ResultSet chaves = comando.getGeneratedKeys()) {
+                chaves.next();
+                objeto.setId(chaves.getInt(1));
+            }
         } catch (SQLException erro) {
             throw new PersistenciaException("Erro ao adicionar servico", erro);
         }

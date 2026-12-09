@@ -44,7 +44,6 @@ public class UiCmdServico {
     }
 
     private void adicionar() {
-        int id = InputUtils.lerInteiro("Digite o ID do servico: ");
         String descricao = InputUtils.lerTexto("Digite a descricao do servico: ");
         double valor = InputUtils.lerDouble("Digite o valor do servico: ");
 
@@ -63,15 +62,16 @@ public class UiCmdServico {
             valorTerceirizado = InputUtils.lerDouble("Valor do serviço terceirizado: ");
         }
 
+        int id;
         if (tipo == 1) {
-            controllerServico.adicionarInterno(id, descricao, valor, responsavel);
+            id = controllerServico.adicionarInterno(descricao, valor, responsavel);
         } else if (tipo == 2) {
-            controllerServico.adicionarExterno(id, descricao, valor, valorTerceirizado);
+            id = controllerServico.adicionarExterno(descricao, valor, valorTerceirizado);
         } else {
             System.out.println("Tipo inválido. Serviço não cadastrado.");
             return;
         }
-        System.out.println("Servico adicionado com sucesso.");
+        System.out.println("Servico adicionado com sucesso. ID: " + id);
     }
 
     private void alterar() {

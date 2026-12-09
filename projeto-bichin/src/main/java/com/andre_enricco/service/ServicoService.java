@@ -37,11 +37,12 @@ public class ServicoService {
         return false;
     }
 
-    public void adicionar(Servico servico) {
+    public int adicionar(Servico servico) {
         if (!Double.isFinite(servico.getValor()) || !Double.isFinite(servico.valorFinalDoServico())) {
             throw new IllegalArgumentException("Informe valores numericos finitos para o servico.");
         }
         servicoRepository.adicionar(servico);
+        return servico.getId();
     }
 
     public void alterar(int id, String descricao, double valor) {
